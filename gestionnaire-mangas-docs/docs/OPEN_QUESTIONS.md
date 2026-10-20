@@ -12,7 +12,7 @@ Ne pas transformer les propositions ci-dessous en décisions validées. Les ques
 | Q06 | Chapitres fractionnaires/spéciaux | Prototype : millièmes entiers exacts et incrément 1 ; labels/scopes multiples différés, ADR-019 | Avant schéma progression |
 | Q07 | Premier tracker | Choisir selon API/auth/droits et bibliothèque réelle ; pas selon popularité supposée | Avant premier connecteur |
 | Q08 | Direction par tracker | Import et sync ; écriture seulement pour adaptateurs vérifiés et activés | Avant mise en service |
-| Q09 | Dernière modification concurrente | Date de modification gagnante confirmée, jamais envoi/réception ; historique borné. Dates absentes/égales/incohérentes à traiter (ADR-020) | Avant moteur de sync |
+| Q09 | Dernière modification concurrente | Date de modification gagnante confirmée, jamais envoi/réception ; historique borné. Import sans date : existant conservé, application manuelle (ADR-023). Dates égales/incohérentes à traiter (ADR-020) | Avant moteur de sync |
 | Q10 | Fin d'initialisation/MAX | Confirmé le 20 octobre 2026 : MAX une seule fois par entrée à l’initialisation ; sources suivantes selon date de modification ; ajout et corrections manuels autorisés. Clôture technique du groupe à spécifier | Avant fusion d'import |
 | Q11 | Statuts de lecture | Prototype : Planned/Reading/Paused/Completed/Dropped ; ADR-019 | Revoir au mapping tracker |
 | Q12 | Publication/type contradictions | OTHER/UNKNOWN possibles et sélection avec provenance | Avant catalogue |

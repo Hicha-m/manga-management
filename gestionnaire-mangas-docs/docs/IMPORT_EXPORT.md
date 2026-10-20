@@ -87,3 +87,9 @@ Un export personnel n'est pas une sauvegarde complète du catalogue/serveur. Il 
 ## Tests essentiels
 
 BOM, accents, CSV quoté multiline, séparateur dans titre, chapitre fractionnaire/vide, encodage douteux, doublons homonymes, arrêt après batch committé, reprise fichier identique, nouveau mapping, 10 000 lignes et export/réimport. Tester aussi fichier malveillant trop grand et champs excessifs sans charger tout en mémoire.
+
+## Décision du 20 octobre 2026 — Bases sans date
+
+ADR-023 confirme deux parcours : première intégration des nouvelles entrées avec MAX comparable ; import ultérieur sans date de modification avec conservation des valeurs existantes et choix manuel des valeurs à appliquer après aperçu des différences. L’application confirmée crée une nouvelle modification datée au moment du choix, traçable à l’import ; la date source reste absente. Aucun MAX ni écrasement automatique sur une entrée déjà initialisée.
+
+Les formats réels seront fournis par l’utilisateur : examiner extension, structure, noms et types des champs, identifiants, conventions de progression et présence/sémantique des dates avant de définir le mapping. Le CSV ci-dessus reste le format cible proposé, pas une contrainte sur les fichiers à fournir. Les exemples de tests à versionner seront synthétiques et anonymisés ; ne pas committer une bibliothèque privée fournie. Aucun nouveau parser n’est encore implémenté.

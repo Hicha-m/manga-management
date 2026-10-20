@@ -140,3 +140,11 @@ Date : 20 octobre 2026. Statut : accepté — confirmation utilisateur « oui et
 Choix : MAX des progressions comparables une seule fois lors de l’initialisation de chaque entrée. Une source connectée ultérieurement n’ouvre pas de nouvelle initialisation pour une entrée existante : sa date de modification est comparée selon ADR-020. Les nouvelles entrées peuvent recevoir leur propre initialisation. L’ajout manuel et les corrections manuelles restent disponibles, même à la baisse et hors ligne ; chaque correction est une nouvelle modification datée, conservée dans l’historique borné. Reprendre une valeur historique crée également une nouvelle modification. Aucun privilège permanent de la source manuelle face à une modification ultérieure.
 
 Une correction pendant l’initialisation est conservée séparément puis rejouée après le baseline, comme prévu dans SYNC. Clôture technique du groupe et dates ambiguës restent à spécifier. L’ajout et la correction locaux existent ; import, sync et historique consultable restent à implémenter.
+
+## ADR-023 — Import d’une base sans date de modification
+
+Date : 20 octobre 2026. Statut : accepté — confirmation utilisateur de conserver l’existant et de permettre l’application manuelle des valeurs importées sans date, notamment lors d’un import d’une autre base.
+
+Premier import : initialiser les nouvelles entrées avec MAX des progressions comparables du groupe, sans inventer de date historique. Import ultérieur : conserver les valeurs des entrées existantes ; présenter les différences et laisser l’utilisateur choisir les valeurs à appliquer. Une application explicitement confirmée devient une nouvelle modification datée au moment du choix, avec provenance de l’import, date source absente et trace dans l’historique borné. La date d’import ne devient jamais la date de modification historique de la source. Les nouvelles entrées restent ajoutables selon le mode d’import. Aucun écrasement automatique ni nouveau MAX pour les entrées déjà initialisées.
+
+L’utilisateur pourra fournir ses formats réels. Leur prise en charge sera définie après inspection du schéma, mapping et fixtures synthétiques représentatives ; aucun format supplémentaire ni parser n’est annoncé livré. Dates égales ou incohérentes restent à spécifier séparément. Suivi : IMP-001/002 et SYN-001.

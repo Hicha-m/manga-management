@@ -89,3 +89,11 @@ Ancienne SQLite avec outbox non vide → nouvelle version sans perte. Ancien cli
 ## Definition of done d'une release
 
 Besoins de phase validés ; tests/analyses/build pertinents passés ; smoke tests OS faits ; documentation de lancement réelle ; budgets mesurés ; restore vérifié ; limitations connues consignées. Rapport court avec liens vers artefacts/versions plutôt qu'affirmation « tout fonctionne ».
+
+## Cas d’import sans date à implémenter — ADR-023
+
+- Premier import : progressions comparables 30/50 sans date → baseline 50 pour la nouvelle entrée.
+- Entrée existante à 20, autre base à 80 sans date → 20 conservé tant que l’utilisateur ne choisit pas d’appliquer 80 ; aucun MAX.
+- Choix explicite de 80 → nouvelle modification à la date du choix, date source toujours absente, provenance et historique conservés.
+
+Scénarios attendus uniquement ; aucun test d’import exécuté à ce stade.

@@ -21,7 +21,7 @@ Une horloge logique/HLC peut être ajoutée si un prototype démontre son intér
 5. Même champ modifié concurremment : la dernière modification l’emporte automatiquement, même en baisse. Pas de choix manuel obligatoire pour départager les progressions concurrentes. Les valeurs écartées et le motif sont conservés dans l’historique borné.
 6. Précision utilisateur : comparer la date de dernière modification (client_modified_at ou source_modified_at), jamais la date d’envoi, de réception ou de récupération. Une modification ancienne envoyée tardivement ne remplace pas une modification datée plus récemment. Un retry conserve l’identité et la date de modification originales.
 
-La réception serveur ordonne les commits et le change feed ; elle ne désigne pas la valeur gagnante. La proposition précédente de recours à cet ordre pour départager les valeurs est retirée. Dates absentes, égales ou incohérentes : politique à définir, sans substitution par l’ordre d’envoi/réception ni retour automatique à MAX. Conserver les observations utiles ; ne pas présenter ces cas comme résolus. L’identification des dates non fiables et la cohérence entre date, causalité et séquence appareil restent à spécifier et tester. Aucune garantie de chronologie réelle entre appareils hors ligne à horloges fausses.
+La réception serveur ordonne les commits et le change feed ; elle ne désigne pas la valeur gagnante. La proposition précédente de recours à cet ordre pour départager les valeurs est retirée. Imports sans date : voir ADR-023 (existant conservé, application manuelle). Dates égales ou incohérentes et autres cas temporels ambigus : politique à définir, sans substitution par l’ordre d’envoi/réception ni retour automatique à MAX. Conserver les observations utiles ; ne pas présenter ces cas comme résolus. L’identification des dates non fiables et la cohérence entre date, causalité et séquence appareil restent à spécifier et tester. Aucune garantie de chronologie réelle entre appareils hors ligne à horloges fausses.
 
 ## Historique personnel borné
 
@@ -96,7 +96,7 @@ Cycle sortant : sélectionner état personnel approuvé → vérifier capacité/
 
 Conserver `last_seen_remote_hash`, `last_exported_hash`, `last_exported_operation_id` et révision distante si disponible. Un état identique à la dernière exportation est un écho, pas une nouvelle modification utilisateur. La date de fetch ne rend jamais une valeur « plus récente ».
 
-Une source sans date/révision de modification ne permet pas de garantir last-modified-wins entre tracker et client offline. Dans ce cas, conserver la baseline observée ; la politique reste à définir sans utiliser la date de récupération, d’envoi ou de réception pour désigner le gagnant. Ne pas promettre une propriété que l'API ne permet pas de connaître.
+Une source sans date/révision de modification ne permet pas de garantir last-modified-wins entre tracker et client offline. Dans ce cas, conserver la baseline observée et les valeurs existantes ; pour un import, proposer l’application manuelle selon ADR-023. Ne pas utiliser la date de récupération, d’envoi ou de réception pour désigner le gagnant. Ne pas promettre une propriété que l'API ne permet pas de connaître.
 
 ## Credentials et reconnexion
 
