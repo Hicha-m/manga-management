@@ -40,7 +40,7 @@ Les erreurs sont listées par ligne ; cas ambigus peuvent être revus plus tard.
 
 ## Synchronisation et conflits
 
-Résumé par source/appareil, dernier succès, opérations en attente, auth à renouveler et conflits. Deux valeurs conflictuelles : source, date fiable si connue, chapitre/statut et raison. Choisir locale, distante ou valeur corrigée, sans perdre la note éventuelle.
+Résumé par source/appareil, dernier succès, opérations en attente, auth à renouveler et conflits. Progressions concurrentes : arbitrage automatique dernière modification gagnante, sans dialogue obligatoire. Historique paginé des modifications et valeurs écartées, avec source/appareil, dates et motif ; reprendre une ancienne valeur crée une nouvelle modification. Limite initiale proposée de 1 000 opérations par compte, voir ADR-020. Les choix manuels de matching et les conflits futurs de notes/listes restent distincts.
 
 Ne pas présenter `received_at` comme date de modification réelle. Montrer « ordre de modification inconnu » si c'est le cas. Le transport retry normal ne génère pas une notification anxiogène à chaque tentative.
 

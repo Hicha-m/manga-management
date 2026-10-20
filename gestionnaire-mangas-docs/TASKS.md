@@ -47,7 +47,7 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 
 | ID / état | Travail concret | Dépendances | Acceptation |
 | --- | --- | --- | --- |
-| SYN-001 BLOCKED_DECISION | Acter ordre/concurrence R2 et init | Q09/Q10 | Exemples et tests attendus validés ; timestamps ambigus explicites |
+| SYN-001 IN_PROGRESS | Acter ordre/concurrence R2 et init | Q09/Q10 | Exemples et tests attendus validés ; timestamps ambigus explicites |
 | SYN-002 TODO | Auth et sessions/appareils | BAS-003, Q05 | Isolation, rotation/revocation, stockage tokens sécurisé |
 | SYN-003 TODO | Schema library/history/operations/feed | SYN-001, BAS-005 | État + opération + événement atomiques |
 | SYN-004 TODO | Push idempotent par UUID/hash | SYN-002/003 | Retry même effet ; UUID autre payload refusé |
@@ -197,3 +197,7 @@ Contrôles : formatage Dart et analyse sans problème ; 8 tests réussis sous WS
 Limites : aucune authentification, synchronisation, import/export, suppression, catalogue distant ou sauvegarde. La base locale n’est pas chiffrée par l’application. Le contrat du journal local n’est pas envoyé tel quel au futur serveur. Aucun test de restauration ni simulation de panne électrique réelle ; le rollback et la réouverture sont vérifiés avec SQLite réel. Les artefacts de compilation et données de test restent hors Git.
 
 Recette sur Samsung SM-N986B via ADB Windows : installation réussie, création de l’entrée synthétique `Lecture test locale` au chapitre 30, correction à 20 puis arrêt forcé et relance du processus ; l’interface affiche toujours `Chapitre 20`. Cette entrée test reste visible pour revue. Aucun effacement des données ni modification des réglages réseau du téléphone. L’outbox n’a pas été envoyée. Les preuves unitaires réelles de rollback et d’outbox complètent cette recette UI.
+
+## Décision de concurrence — 20 octobre 2026
+
+SYN-001 IN_PROGRESS : dernière modification gagnante confirmée par l’utilisateur, sans résolution manuelle obligatoire de progression, avec historique borné (ADR-020). Proposition : 1 000 opérations par compte, plafond configurable ; ordre de réception en recours si dates inutilisables. Périmètre du plafond, fiabilité des dates et Q10 à finaliser. Aucun moteur de sync, historique UI ou benchmark livré. Contrôles documentaires uniquement ; les tests applicatifs ne sont pas relancés pour ce changement.

@@ -2,7 +2,7 @@
 
 ## Objectif
 
-Conserver une expérience locale immédiate, rendre les changements durables et converger entre appareils sans doubler les effets ni confondre intégration initiale et modification ordinaire. Stratégie détaillée proposée, à acter avant implémentation.
+Conserver une expérience locale immédiate, rendre les changements durables et converger entre appareils sans doubler les effets ni confondre intégration initiale et modification ordinaire. Dernière modification gagnante et historique borné confirmés le 20 octobre 2026 ; modalités temporelles et de rétention proposées dans ADR-020, à vérifier avant implémentation.
 
 ## Identifiants et horloges
 
@@ -12,16 +12,22 @@ Conserver `client_modified_at`, `received_at`, `source_modified_at` quand dispon
 
 Une horloge logique/HLC peut être ajoutée si un prototype démontre son intérêt ; elle n'est pas une preuve de chronologie réelle entre appareils déconnectés. La règle utilisateur « dernière mise à jour » nécessite une politique explicite quand l'ordre réel est inconnaissable.
 
-## Politique R2 proposée
+## Politique R2 — décision utilisateur et modalités proposées
 
 1. Avant finalisation initiale : MAX des progressions comparables du groupe d'initialisation.
 2. Après finalisation, changement causal : une opération construite sur la révision courante remplace le champ concerné, même en baisse.
 3. Plusieurs opérations d'un même appareil : respecter `device_seq`, retransmettre les manquantes avant les suivantes pour la même entité. Les opérations distinctes restent absolues.
 4. Base ancienne avec champ inchangé depuis cette base : fusion de champs disjoints possible.
-5. Même champ modifié concurremment : utiliser une modification source/appareil plus récente seulement si son horodatage/ordre est jugé crédible selon une règle versionnée ; conserver les deux variantes et le motif.
-6. Ordre temporel non fiable ou indisponible : conflit visible. Proposition par défaut : conserver l'état serveur et la variante locale, sans perte ni MAX ; l'utilisateur choisit la valeur à publier.
+5. Même champ modifié concurremment : la dernière modification l’emporte automatiquement, même en baisse. Pas de choix manuel obligatoire pour départager les progressions concurrentes. Les valeurs écartées et le motif sont conservés dans l’historique borné.
+6. Modalité proposée par l’agent : comparer les dates de modification utilisables (client_modified_at ou source_modified_at), jamais une date de fetch présentée comme date de modification. Si les dates manquent, sont égales ou non fiables, départager par ordre de réception serveur sous verrou utilisateur ; un retry réutilise la décision initiale. Conserver les dates originales et le recours utilisé. La définition mesurable d’une date fiable reste à spécifier et tester ; aucune garantie d’ordre réel entre appareils hors ligne à horloges fausses.
 
-La réception la plus tardive n'est pas automatiquement la modification réelle la plus récente. Si une politique last-received-wins est finalement souhaitée pour simplifier, elle devra être acceptée et documentée comme telle dans une ADR.
+La causalité et la séquence d’un appareil priment sur les horloges physiques. L’ordre de réception est un recours technique proposé pour obtenir un résultat automatique lorsque la chronologie est inconnue, pas une preuve de dernière modification réelle. Les modalités de ce recours ne sont pas présentées comme spécifiquement validées par l’utilisateur.
+
+## Historique personnel borné
+
+Besoin confirmé : conserver les modifications pour consulter les valeurs précédentes après arbitrage automatique. Proposition initiale : 1 000 opérations par compte, toutes entrées confondues, limite configurable ; ce périmètre et ce nombre restent ajustables après mesure. Une opération portant sur plusieurs champs compte une fois. Conserver les champs modifiés et leurs valeurs avant/après, la valeur candidate écartée, l’appareil/source, les dates originales, la révision serveur et le motif d’arbitrage. Pas de covers ni de métadonnées catalogue complètes dans chaque événement.
+
+Historique paginé et filtrable par entrée. Reprendre une ancienne valeur crée une nouvelle modification ; cela ne réécrit pas l’histoire. État courant, décision et historique sont atomiques ; purge des plus anciennes lignes par lots. La limite concerne l’historique consultable, jamais les opérations locales non acquittées, les reçus d’idempotence, le change feed ou les tombstones : ces données ont leurs propres garanties de rétention. Le plafond porte sur les lignes ; tailles de payload, index, WAL et sauvegardes doivent aussi être bornés ou mesurés. Aucun benchmark de stockage n’est encore livré.
 
 ## Initialisation
 
@@ -88,7 +94,7 @@ Cycle sortant : sélectionner état personnel approuvé → vérifier capacité/
 
 Conserver `last_seen_remote_hash`, `last_exported_hash`, `last_exported_operation_id` et révision distante si disponible. Un état identique à la dernière exportation est un écho, pas une nouvelle modification utilisateur. La date de fetch ne rend jamais une valeur « plus récente ».
 
-Une source sans date/révision de modification ne permet pas de garantir last-modified-wins entre tracker et client offline. Dans ce cas, utiliser baseline observée et résolution explicite en concurrence. Ne pas promettre une propriété que l'API ne permet pas de connaître.
+Une source sans date/révision de modification ne permet pas de garantir last-modified-wins entre tracker et client offline. Dans ce cas, conserver la baseline observée et appliquer le recours automatique documenté, avec trace dans l’historique ; ne pas bloquer sur une résolution manuelle de progression. Ne pas promettre une propriété que l'API ne permet pas de connaître.
 
 ## Credentials et reconnexion
 
@@ -109,7 +115,7 @@ Notes : révisions complètes et variantes concurrentes ; pas de concaténation 
 | Réponse perdue après commit | Même opération réessayée → même résultat |
 | 80 → 20 puis sync | 20 préservé |
 | Téléphone très en avance | Date non fiable ne gagne pas sans contrôle |
-| PC et téléphone modifient le même chapitre offline | Règle temporelle documentée ou conflit préservé |
+| PC et téléphone modifient le même chapitre offline | Dernière modification gagnante ; recours automatique tracé si ordre inconnu |
 | Écho du tracker à 80 après correction à 20 | Ignoré si identifiable comme écho, sinon revue |
 | Appareil ancien revient après suppression | Tombstone ou bootstrap, pas de recréation automatique |
 | Import initial tardif après correction | Baseline agrégée puis correction rejouée |

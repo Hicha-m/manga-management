@@ -38,3 +38,8 @@ Documentation uniquement. Aucun logiciel, connecteur actif ou environnement de p
 ## À venir
 
 Les prochaines versions devront mentionner les composants réellement développés, migrations, ruptures de contrat et procédures d'upgrade si nécessaires.
+
+## 20 octobre 2026 — Décision documentaire de synchronisation
+
+- Dernière modification gagnante confirmée en concurrence de progression ; historique borné demandé.
+- ADR-020 distingue ce besoin des propositions : 1 000 opérations par compte et recours à la réception serveur si dates inutilisables. Implémentation et mesure restent à réaliser.

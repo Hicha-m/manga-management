@@ -32,11 +32,11 @@ Statut : accepté — règle utilisateur. Exactement un type manga/manhwa/manhua
 
 ## ADR-006 — MAX initial, puis dernière modification R2
 
-Statut : accepté — règle utilisateur. Une correction descendante doit survivre. Conséquence : groupe d'initialisation distinct, journal de progression, anti-écho trackers. Stratégie précise de concurrence/timestamps proposée dans SYNC, à acter Q09/Q10.
+Statut : accepté — règle utilisateur. Une correction descendante doit survivre. Conséquence : groupe d'initialisation distinct, journal de progression, anti-écho trackers. Dernière modification gagnante en concurrence confirmée le 20 octobre 2026 ; voir ADR-020 pour l’historique et les modalités proposées. Q10 reste à finaliser.
 
 ## ADR-007 — Révisions strictes et ambiguïtés temporelles
 
-Statut : proposé. Révision commit-ordered par utilisateur pour change feed ; causalité avant timestamp non fiable. Concurrence indécidable → variantes et résolution. Conséquence : pas de promesse d'ordre réel entre deux appareils offline ; pas de feed fondé seulement sur timestamp ou séquence SQL pré-commit.
+Statut : proposé. Révision commit-ordered par utilisateur pour change feed ; causalité avant timestamp non fiable. Concurrence indécidable : ancienne proposition de résolution manuelle supersédée pour la progression par ADR-020 ; arbitrage automatique et historique borné. Conséquence : pas de promesse d'ordre réel entre deux appareils offline ; pas de feed fondé seulement sur timestamp ou séquence SQL pré-commit.
 
 ## ADR-008 — Conservation RAW et transformations R3
 
@@ -114,3 +114,15 @@ Q06 : le premier schéma représente les chapitres de 0 à 999999999,999 en mill
 Limite : l’outbox contient un journal local versionné de snapshots CREATE_ENTRY/UPDATE_ENTRY, pas encore le contrat réseau de `/sync/push`. Une adaptation et des migrations seront requises avant activation de la sync. Aucun compte, jeton, appel réseau, mapping canonique, suppression, import ou traitement de conflits inter-appareils n’est ajouté. Les données ne sont ni synchronisées ni sauvegardées à distance.
 
 Validation : voir `docs/LOCAL_LIBRARY.md` et preuves datées dans TASKS.
+
+## ADR-020 — Dernière modification gagnante et historique borné
+
+Date : 20 octobre 2026.
+
+Statut : besoin utilisateur confirmé dans cette conversation : « c’est la dernière modification qui l’emporte » et historique de toutes les modifications avec une limite, par exemple 1 000 ou davantage selon le poids. Cette décision remplace la proposition de choix manuel obligatoire en concurrence de progression. Elle ne clôt ni l’authentification ni les conflits futurs de notes/listes.
+
+Choix : après initialisation, dernière modification gagnante, y compris une baisse ; garder un historique privé borné permettant de retrouver les valeurs précédentes et de les reprendre par une nouvelle opération. MAX reste réservé à l’initialisation.
+
+Modalités proposées par l’agent, révisables : causalité/séquence d’abord, date de modification utilisable ensuite, ordre de réception serveur en recours si ordre indécidable ; 1 000 opérations par compte, toutes entrées confondues, limite configurable, consultation paginée. La fiabilité temporelle et les limites de taille doivent être spécifiées et testées. La limite d’historique ne purge jamais l’outbox en attente ni les garanties d’idempotence et de reprise. Voir SYNC.
+
+Limites : pas de preuve de chronologie réelle entre appareils déconnectés à horloges décalées ; poids réel non mesuré. Aucun changement applicatif ni test de sync livré par cette décision documentaire. SYN-001 reste en cours pour les modalités temporelles et la finalisation initiale Q10.

@@ -66,7 +66,7 @@ Acceptation : valeurs 30/50/42 → 50 à l'initialisation ; doublon de ligne n'a
 
 Après initialisation, la dernière modification remplace l'ancienne, même si elle réduit la progression. Les révisions sont strictement ordonnées. Une horloge de téléphone décalée ne suffit pas à prouver l'ordre de changements concurrents.
 
-Acceptation : passage volontaire 80 → 20 se propage ; ancien écho tracker n'annule pas la correction ; concurrence sans ordre crédible crée une résolution visible, sans MAX silencieux. La stratégie temporelle exacte reste une proposition dans `SYNC.md`.
+Acceptation : passage volontaire 80 → 20 se propage ; ancien écho tracker n’annule pas la correction. Confirmation utilisateur du 20 octobre 2026 : la dernière modification gagne aussi en concurrence, sans choix manuel obligatoire de progression ; historique borné des modifications et valeurs écartées. Limite initiale proposée : 1 000 opérations par compte, ajustable après mesure. Les modalités de comparaison des dates et le recours automatique restent des propositions dans `SYNC.md` et ADR-020.
 
 ### REQ-023 — Synchronisation de trackers — C / portée à vérifier
 
