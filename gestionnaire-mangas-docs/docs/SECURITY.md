@@ -8,7 +8,7 @@ Le nom `/internal` ne protège pas une route. Chaque route impose identité, sco
 
 ## Identité
 
-Méthode d'inscription à choisir Q05. Si password : hash adaptatif via bibliothèque éprouvée, pas SHA-256 simple. Access tokens courts et refresh rotation/révocation ; stockage refresh hashé serveur et sécurisé client. Email/erreurs d'auth ne doivent pas permettre énumération facile. Limiter tentatives et demandes de récupération.
+Méthodes confirmées le 20 octobre 2026 : e-mail + mot de passe et connexion Google (ADR-021). Récupération de compte et liaison des identités restent à définir. Pour le mot de passe : hash adaptatif via bibliothèque éprouvée, pas SHA-256 simple. Access tokens courts et refresh rotation/révocation ; stockage refresh hashé serveur et sécurisé client. Email/erreurs d'auth ne doivent pas permettre énumération facile. Limiter tentatives et demandes de récupération.
 
 Déconnexion : arrêter sync et isoler profil local. Déconnecter un tracker révoque/supprime credentials correspondants, pas toute la bibliothèque. Changer de compte n'envoie aucune outbox de l'ancien au nouveau.
 

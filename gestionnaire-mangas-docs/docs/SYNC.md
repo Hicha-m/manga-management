@@ -19,9 +19,9 @@ Une horloge logique/HLC peut être ajoutée si un prototype démontre son intér
 3. Plusieurs opérations d'un même appareil : respecter `device_seq`, retransmettre les manquantes avant les suivantes pour la même entité. Les opérations distinctes restent absolues.
 4. Base ancienne avec champ inchangé depuis cette base : fusion de champs disjoints possible.
 5. Même champ modifié concurremment : la dernière modification l’emporte automatiquement, même en baisse. Pas de choix manuel obligatoire pour départager les progressions concurrentes. Les valeurs écartées et le motif sont conservés dans l’historique borné.
-6. Modalité proposée par l’agent : comparer les dates de modification utilisables (client_modified_at ou source_modified_at), jamais une date de fetch présentée comme date de modification. Si les dates manquent, sont égales ou non fiables, départager par ordre de réception serveur sous verrou utilisateur ; un retry réutilise la décision initiale. Conserver les dates originales et le recours utilisé. La définition mesurable d’une date fiable reste à spécifier et tester ; aucune garantie d’ordre réel entre appareils hors ligne à horloges fausses.
+6. Précision utilisateur : comparer la date de dernière modification (client_modified_at ou source_modified_at), jamais la date d’envoi, de réception ou de récupération. Une modification ancienne envoyée tardivement ne remplace pas une modification datée plus récemment. Un retry conserve l’identité et la date de modification originales.
 
-La causalité et la séquence d’un appareil priment sur les horloges physiques. L’ordre de réception est un recours technique proposé pour obtenir un résultat automatique lorsque la chronologie est inconnue, pas une preuve de dernière modification réelle. Les modalités de ce recours ne sont pas présentées comme spécifiquement validées par l’utilisateur.
+La réception serveur ordonne les commits et le change feed ; elle ne désigne pas la valeur gagnante. La proposition précédente de recours à cet ordre pour départager les valeurs est retirée. Dates absentes, égales ou incohérentes : politique à définir, sans substitution par l’ordre d’envoi/réception ni retour automatique à MAX. Conserver les observations utiles ; ne pas présenter ces cas comme résolus. L’identification des dates non fiables et la cohérence entre date, causalité et séquence appareil restent à spécifier et tester. Aucune garantie de chronologie réelle entre appareils hors ligne à horloges fausses.
 
 ## Historique personnel borné
 
@@ -94,7 +94,7 @@ Cycle sortant : sélectionner état personnel approuvé → vérifier capacité/
 
 Conserver `last_seen_remote_hash`, `last_exported_hash`, `last_exported_operation_id` et révision distante si disponible. Un état identique à la dernière exportation est un écho, pas une nouvelle modification utilisateur. La date de fetch ne rend jamais une valeur « plus récente ».
 
-Une source sans date/révision de modification ne permet pas de garantir last-modified-wins entre tracker et client offline. Dans ce cas, conserver la baseline observée et appliquer le recours automatique documenté, avec trace dans l’historique ; ne pas bloquer sur une résolution manuelle de progression. Ne pas promettre une propriété que l'API ne permet pas de connaître.
+Une source sans date/révision de modification ne permet pas de garantir last-modified-wins entre tracker et client offline. Dans ce cas, conserver la baseline observée ; la politique reste à définir sans utiliser la date de récupération, d’envoi ou de réception pour désigner le gagnant. Ne pas promettre une propriété que l'API ne permet pas de connaître.
 
 ## Credentials et reconnexion
 
@@ -112,10 +112,11 @@ Notes : révisions complètes et variantes concurrentes ; pas de concaténation 
 
 | Cas | Attendu |
 | --- | --- |
+| Modification du PC à 10 h reçue après celle du téléphone à 11 h | Valeur de 11 h conservée |
 | Réponse perdue après commit | Même opération réessayée → même résultat |
 | 80 → 20 puis sync | 20 préservé |
 | Téléphone très en avance | Date non fiable ne gagne pas sans contrôle |
-| PC et téléphone modifient le même chapitre offline | Dernière modification gagnante ; recours automatique tracé si ordre inconnu |
+| PC et téléphone modifient le même chapitre offline | Date de modification la plus récente gagnante, indépendamment de la réception ; dates ambiguës à spécifier |
 | Écho du tracker à 80 après correction à 20 | Ignoré si identifiable comme écho, sinon revue |
 | Appareil ancien revient après suppression | Tombstone ou bootstrap, pas de recréation automatique |
 | Import initial tardif après correction | Baseline agrégée puis correction rejouée |

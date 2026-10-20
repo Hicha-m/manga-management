@@ -123,6 +123,12 @@ Statut : besoin utilisateur confirmé dans cette conversation : « c’est la de
 
 Choix : après initialisation, dernière modification gagnante, y compris une baisse ; garder un historique privé borné permettant de retrouver les valeurs précédentes et de les reprendre par une nouvelle opération. MAX reste réservé à l’initialisation.
 
-Modalités proposées par l’agent, révisables : causalité/séquence d’abord, date de modification utilisable ensuite, ordre de réception serveur en recours si ordre indécidable ; 1 000 opérations par compte, toutes entrées confondues, limite configurable, consultation paginée. La fiabilité temporelle et les limites de taille doivent être spécifiées et testées. La limite d’historique ne purge jamais l’outbox en attente ni les garanties d’idempotence et de reprise. Voir SYNC.
+Modalités proposées par l’agent, révisables : la proposition initiale de recours à l’ordre de réception est retirée à la suite de la précision utilisateur. La date de modification détermine le gagnant, jamais la date d’envoi ou de réception. Dates absentes, égales ou incohérentes : politique restant à définir, sans substitution par la réception. Proposition de rétention : 1 000 opérations par compte, toutes entrées confondues, limite configurable, consultation paginée. La fiabilité temporelle et les limites de taille doivent être spécifiées et testées. La limite d’historique ne purge jamais l’outbox en attente ni les garanties d’idempotence et de reprise. Voir SYNC.
 
 Limites : pas de preuve de chronologie réelle entre appareils déconnectés à horloges décalées ; poids réel non mesuré. Aucun changement applicatif ni test de sync livré par cette décision documentaire. SYN-001 reste en cours pour les modalités temporelles et la finalisation initiale Q10.
+
+## ADR-021 — Connexion par e-mail/mot de passe et Google
+
+Date : 20 octobre 2026. Statut : accepté — réponse utilisateur « les deux » aux deux méthodes proposées.
+
+Choix : proposer e-mail + mot de passe et connexion Google sur Windows/Android. Q05 est tranchée pour les méthodes ; validation e-mail, récupération, liaison/déliaison des identités et configuration Google restent à définir avant implémentation. Ne pas présumer qu’une adresse identique autorise une fusion automatique de comptes. Aucun parcours, credential Google ou test d’authentification livré par cette décision. Suivi : SYN-002.

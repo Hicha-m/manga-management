@@ -42,4 +42,6 @@ Les prochaines versions devront mentionner les composants réellement développ�
 ## 20 octobre 2026 — Décision documentaire de synchronisation
 
 - Dernière modification gagnante confirmée en concurrence de progression ; historique borné demandé.
-- ADR-020 distingue ce besoin des propositions : 1 000 opérations par compte et recours à la réception serveur si dates inutilisables. Implémentation et mesure restent à réaliser.
+- ADR-020 distingue ce besoin des propositions : 1 000 opérations par compte ; le recours initialement proposé à la réception serveur est retiré après précision utilisateur : seule la date de modification détermine le gagnant. Implémentation et mesure restent à réaliser.
+
+- Méthodes de connexion confirmées : e-mail/mot de passe et Google (ADR-021), implémentation à venir.

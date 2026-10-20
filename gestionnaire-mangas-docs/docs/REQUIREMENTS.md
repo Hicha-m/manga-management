@@ -10,7 +10,7 @@ Un seul acteur produit, `USER`, propriétaire de sa bibliothèque. Plusieurs uti
 
 ### REQ-001 — Plateformes et compte — C
 
-Windows et Android, même compte sur PC et téléphone. Le profil local doit être isolé par compte.
+Windows et Android, même compte sur PC et téléphone. Le profil local doit être isolé par compte. Méthodes de connexion confirmées le 20 octobre 2026 : e-mail + mot de passe et Google (ADR-021). Aucun de ces parcours n’est encore implémenté.
 
 Acceptation : connexion sur deux appareils ; récupération de la bibliothèque ; déconnexion n'affichant aucune donnée du précédent utilisateur au suivant. La première connexion peut nécessiter Internet ; la consultation ultérieure fonctionne hors ligne.
 
@@ -66,7 +66,7 @@ Acceptation : valeurs 30/50/42 → 50 à l'initialisation ; doublon de ligne n'a
 
 Après initialisation, la dernière modification remplace l'ancienne, même si elle réduit la progression. Les révisions sont strictement ordonnées. Une horloge de téléphone décalée ne suffit pas à prouver l'ordre de changements concurrents.
 
-Acceptation : passage volontaire 80 → 20 se propage ; ancien écho tracker n’annule pas la correction. Confirmation utilisateur du 20 octobre 2026 : la dernière modification gagne aussi en concurrence, sans choix manuel obligatoire de progression ; historique borné des modifications et valeurs écartées. Limite initiale proposée : 1 000 opérations par compte, ajustable après mesure. Les modalités de comparaison des dates et le recours automatique restent des propositions dans `SYNC.md` et ADR-020.
+Acceptation : passage volontaire 80 → 20 se propage ; ancien écho tracker n’annule pas la correction. Confirmation utilisateur du 20 octobre 2026 : la dernière modification gagne aussi en concurrence, sans choix manuel obligatoire de progression ; historique borné des modifications et valeurs écartées. Limite initiale proposée : 1 000 opérations par compte, ajustable après mesure. La date de modification décide, indépendamment des dates d’envoi/réception. Une modification ancienne reçue tardivement ne gagne pas. Dates absentes, égales ou incohérentes : modalités à définir dans `SYNC.md`, sans recours à l’ordre de réception.
 
 ### REQ-023 — Synchronisation de trackers — C / portée à vérifier
 

@@ -56,7 +56,7 @@ Les benchmarks enregistrent OS/CPU/RAM, versions, limites configurées, conditio
 | T-S11 | Cursor expiré avec outbox pending | Bootstrap préservant les opérations |
 | T-S12 | Login compte B après A | Aucune donnée A affichée ou envoyée |
 | T-S13 | Écho ancien tracker | Pas de faux changement récent |
-| T-S14 | Remote sans mod_time en concurrence | Recours automatique tracé et historique, jamais timestamp fetch présenté comme preuve |
+| T-S14 | Remote sans mod_time en concurrence | Politique restant à spécifier ; ni fetch ni envoi/réception utilisés pour désigner le gagnant |
 
 ## Imports et matching
 
