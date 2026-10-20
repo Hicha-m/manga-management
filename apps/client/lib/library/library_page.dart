@@ -1,0 +1,447 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import 'library_entry.dart';
+import 'library_repository.dart';
+
+class LibraryPage extends StatefulWidget {
+  const LibraryPage({super.key, required this.repository});
+  final LibraryRepository repository;
+  @override
+  State<LibraryPage> createState() => _LibraryPageState();
+}
+
+class _LibraryPageState extends State<LibraryPage> {
+  final _search = TextEditingController();
+  final List<int?> _cursors = [null];
+  LibraryPageData? _data;
+  Timer? _debounce;
+  int _request = 0;
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({bool reset = false}) async {
+    if (reset) {
+      _cursors
+        ..clear()
+        ..add(null);
+    }
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final data = await widget.repository.page(
+        before: _cursors.last,
+        query: _search.text,
+      );
+      if (mounted && request == _request) setState(() => _data = data);
+    } catch (_) {
+      if (mounted && request == _request) {
+        setState(
+          () => _error = 'Impossible de lire la bibliothèque. Réessayez.',
+        );
+      }
+    } finally {
+      if (mounted && request == _request) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _edit([LibraryEntry? entry]) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => EntryEditor(repository: widget.repository, entry: entry),
+    );
+    if (saved == true && mounted) {
+      await _load(reset: true);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enregistré sur cet appareil.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _step(LibraryEntry entry, int delta) async {
+    setState(() => _saving = true);
+    try {
+      await widget.repository.save(
+        entry.draft(
+          progress: Chapter.fromMilli(entry.progress!.milli + delta * 1000),
+        ),
+        original: entry,
+      );
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Modification non enregistrée. Rouvrez la fiche et réessayez.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = _data;
+    final disabled = _loading || _saving;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ma bibliothèque')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: disabled ? null : () => _edit(),
+        icon: const Icon(Icons.add),
+        label: const Text('Ajouter une œuvre'),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Vos lectures, à votre rythme.',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text('Enregistré localement • Accessible hors ligne'),
+                    const SizedBox(height: 4),
+                    Text(
+                      'La synchronisation entre appareils sera ajoutée ensuite.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _search,
+                      decoration: const InputDecoration(
+                        labelText: 'Rechercher un titre',
+                        prefixIcon: Icon(Icons.search),
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (_) {
+                        _debounce?.cancel();
+                        // Invalidate a previous query immediately, before the debounce.
+                        _request++;
+                        _debounce = Timer(
+                          const Duration(milliseconds: 250),
+                          () => _load(reset: true),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              if (_loading) const LinearProgressIndicator(),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      Text(_error!),
+                      TextButton(
+                        onPressed: () => _load(),
+                        child: const Text('Réessayer'),
+                      ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: data == null || data.entries.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.auto_stories_outlined, size: 48),
+                              const SizedBox(height: 12),
+                              Text(
+                                _search.text.isEmpty
+                                    ? 'Votre bibliothèque commence ici.'
+                                    : 'Aucun titre trouvé.',
+                              ),
+                              if (_search.text.isEmpty)
+                                const Text(
+                                  'Ajoutez votre première lecture avec le bouton +.',
+                                ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        itemCount: data.entries.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final entry = data.entries[index];
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 8,
+                            ),
+                            title: Text(
+                              entry.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              '${entry.type.label} · ${entry.status.label}\n'
+                              '${entry.progress == null ? 'Chapitre non renseigné' : 'Chapitre ${entry.progress}'}',
+                            ),
+                            isThreeLine: true,
+                            onTap: disabled ? null : () => _edit(entry),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip:
+                                      'Retirer un chapitre à ${entry.title}',
+                                  onPressed:
+                                      disabled ||
+                                          entry.progress == null ||
+                                          entry.progress!.milli < 1000
+                                      ? null
+                                      : () => _step(entry, -1),
+                                  icon: const Icon(Icons.remove),
+                                ),
+                                IconButton(
+                                  tooltip:
+                                      'Ajouter un chapitre à ${entry.title}',
+                                  onPressed:
+                                      disabled ||
+                                          entry.progress == null ||
+                                          entry.progress!.milli >
+                                              Chapter.maxMilli - 1000
+                                      ? null
+                                      : () => _step(entry, 1),
+                                  icon: const Icon(Icons.add),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+              ),
+              if (data != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 90),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        tooltip: 'Page précédente',
+                        onPressed: disabled || _cursors.length == 1
+                            ? null
+                            : () {
+                                _cursors.removeLast();
+                                _load();
+                              },
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Flexible(
+                        child: Text(
+                          '${data.total} œuvre${data.total == 1 ? '' : 's'} · Page ${_cursors.length}',
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Page suivante',
+                        onPressed: disabled || !data.hasMore
+                            ? null
+                            : () {
+                                _cursors.add(data.entries.last.position);
+                                _load();
+                              },
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class EntryEditor extends StatefulWidget {
+  const EntryEditor({super.key, required this.repository, this.entry});
+  final LibraryRepository repository;
+  final LibraryEntry? entry;
+  @override
+  State<EntryEditor> createState() => _EntryEditorState();
+}
+
+class _EntryEditorState extends State<EntryEditor> {
+  final _form = GlobalKey<FormState>();
+  late final _title = TextEditingController(text: widget.entry?.title);
+  late final _chapter = TextEditingController(
+    text: widget.entry?.progress?.toString(),
+  );
+  late WorkType _type = widget.entry?.type ?? WorkType.manga;
+  late ReadingStatus _status = widget.entry?.status ?? ReadingStatus.planned;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _chapter.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving || !_form.currentState!.validate()) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.repository.save(
+        EntryDraft(
+          title: _title.text,
+          type: _type,
+          status: _status,
+          progress: Chapter.parse(_chapter.text),
+        ),
+        original: widget.entry,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Enregistrement impossible. Vos saisies sont conservées. '
+              'Si la fiche a changé, annulez puis rouvrez-la.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_saving,
+    child: AlertDialog(
+      scrollable: true,
+      title: Text(widget.entry == null ? 'Ajouter une œuvre' : 'Ma lecture'),
+      content: SizedBox(
+        width: 440,
+        child: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _title,
+                enabled: !_saving,
+                autofocus: true,
+                maxLength: 300,
+                decoration: const InputDecoration(labelText: 'Titre'),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Indiquez un titre.' : null,
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<WorkType>(
+                initialValue: _type,
+                decoration: const InputDecoration(labelText: 'Type'),
+                items: WorkType.values
+                    .map(
+                      (v) => DropdownMenuItem(value: v, child: Text(v.label)),
+                    )
+                    .toList(),
+                onChanged: _saving ? null : (v) => setState(() => _type = v!),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<ReadingStatus>(
+                initialValue: _status,
+                decoration: const InputDecoration(
+                  labelText: 'Statut de lecture',
+                ),
+                items: ReadingStatus.values
+                    .map(
+                      (v) => DropdownMenuItem(value: v, child: Text(v.label)),
+                    )
+                    .toList(),
+                onChanged: _saving ? null : (v) => setState(() => _status = v!),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _chapter,
+                enabled: !_saving,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Chapitre',
+                  helperText: 'Vide = inconnu · Exemples : 20 ou 20,5',
+                ),
+                validator: (v) {
+                  try {
+                    Chapter.parse(v ?? '');
+                    return null;
+                  } on FormatException catch (e) {
+                    return e.message;
+                  }
+                },
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Entrée personnelle. Le rapprochement avec un catalogue sera ajouté ensuite.',
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
+        ),
+      ],
+    ),
+  );
+}

@@ -1,0 +1,231 @@
+import 'dart:convert';
+import 'dart:isolate';
+
+import 'package:crypto/crypto.dart';
+import 'package:sqlite3/sqlite3.dart';
+import 'package:uuid/uuid.dart';
+
+import 'library_entry.dart';
+
+class LibraryRepository {
+  LibraryRepository._(this.path);
+  final String path;
+
+  static Future<LibraryRepository> open(String path) async {
+    final repository = LibraryRepository._(path);
+    await repository._run((db) {
+      final version = db.userVersion;
+      if (version > 1) {
+        throw StateError('Version locale plus récente : mise à jour requise.');
+      }
+      if (version == 0) {
+        db.execute('BEGIN IMMEDIATE');
+        try {
+          db.execute('''
+CREATE TABLE local_profile (
+ singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
+ profile_id TEXT NOT NULL UNIQUE, device_id TEXT NOT NULL,
+ next_seq INTEGER NOT NULL CHECK(next_seq > 0)
+);
+CREATE TABLE local_library_entry (
+ position INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE,
+ profile_id TEXT NOT NULL REFERENCES local_profile(profile_id),
+ title TEXT NOT NULL CHECK(length(trim(title)) BETWEEN 1 AND 300),
+ type TEXT NOT NULL CHECK(type IN ('MANGA','MANHWA','MANHUA','OTHER')),
+ status TEXT NOT NULL CHECK(status IN ('PLANNED','READING','PAUSED','COMPLETED','DROPPED')),
+ progress_milli INTEGER CHECK(progress_milli IS NULL OR
+   (typeof(progress_milli) = 'integer' AND progress_milli BETWEEN 0 AND 999999999999)),
+ local_revision INTEGER NOT NULL CHECK(local_revision > 0),
+ server_revision TEXT, updated_at TEXT NOT NULL
+);
+CREATE INDEX entry_owner_position ON local_library_entry(profile_id, position DESC);
+CREATE TABLE outbox_operation (
+ operation_id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES local_profile(profile_id),
+ device_id TEXT NOT NULL, device_seq INTEGER NOT NULL,
+ entity_id TEXT NOT NULL REFERENCES local_library_entry(id),
+ schema_version INTEGER NOT NULL, payload_json TEXT NOT NULL,
+ payload_hash TEXT NOT NULL, result_json TEXT NOT NULL, created_at TEXT NOT NULL,
+ UNIQUE(profile_id, device_id, device_seq)
+);
+''');
+          db.execute('INSERT INTO local_profile VALUES(1, ?, ?, 1)', [
+            const Uuid().v4(),
+            const Uuid().v4(),
+          ]);
+          db.userVersion = 1;
+          db.execute('COMMIT');
+        } catch (_) {
+          db.execute('ROLLBACK');
+          rethrow;
+        }
+      }
+    });
+    return repository;
+  }
+
+  Future<T> _run<T>(T Function(Database) work) {
+    final dbPath = path;
+    return Isolate.run(() {
+      final db = sqlite3.open(dbPath);
+      try {
+        db.execute('PRAGMA foreign_keys=ON');
+        db.execute('PRAGMA busy_timeout=5000');
+        db.execute('PRAGMA journal_mode=WAL');
+        db.execute('PRAGMA synchronous=FULL');
+        return work(db);
+      } finally {
+        db.close();
+      }
+    });
+  }
+
+  Future<LibraryPageData> page({
+    int? before,
+    String query = '',
+    int limit = 50,
+  }) {
+    if (limit < 1 || limit > 100) throw ArgumentError.value(limit, 'limit');
+    final escaped = query
+        .trim()
+        .replaceAll('\\', '\\\\')
+        .replaceAll('%', '\\%')
+        .replaceAll('_', '\\_');
+    return _run((db) {
+      const owner = '(SELECT profile_id FROM local_profile WHERE singleton=1)';
+      final rows = db.select(
+        '''SELECT * FROM local_library_entry
+WHERE profile_id=$owner AND (? IS NULL OR position < ?)
+ AND title LIKE ? ESCAPE '\\' ORDER BY position DESC LIMIT ?''',
+        [before, before, '%$escaped%', limit + 1],
+      );
+      final total =
+          db
+                  .select(
+                    '''SELECT count(*) AS n FROM local_library_entry
+WHERE profile_id=$owner AND title LIKE ? ESCAPE '\\' ''',
+                    ['%$escaped%'],
+                  )
+                  .first['n']
+              as int;
+      return LibraryPageData(
+        rows.take(limit).map(LibraryEntry.fromMap).toList(),
+        rows.length > limit,
+        total,
+      );
+    });
+  }
+
+  /// Projection and durable local command are committed together. This staging
+  /// envelope is not sent to the future sync API without a versioned adapter.
+  Future<LibraryEntry> save(
+    EntryDraft draft, {
+    LibraryEntry? original,
+    String? operationId,
+  }) {
+    final op = operationId ?? const Uuid().v4();
+    final id = original?.id ?? op;
+    final payload = jsonEncode({
+      'schema_version': 1,
+      'entity_id': id,
+      'action': original == null ? 'CREATE_ENTRY' : 'UPDATE_ENTRY',
+      'expected_local_revision': original?.localRevision,
+      'title': draft.title,
+      'type': draft.type.code,
+      'status': draft.status.code,
+      'progress': draft.progress?.toString(),
+      'numbering_scope': 'default',
+    });
+    final hash = sha256.convert(utf8.encode(payload)).toString();
+    return _run((db) {
+      db.execute('BEGIN IMMEDIATE');
+      try {
+        final previous = db.select(
+          'SELECT * FROM outbox_operation WHERE operation_id=?',
+          [op],
+        );
+        if (previous.isNotEmpty) {
+          if (previous.first['payload_hash'] != hash) {
+            throw StateError(
+              'Identifiant d’opération réutilisé avec un autre contenu.',
+            );
+          }
+          final result = LibraryEntry.fromMap(
+            Map<String, Object?>.from(
+              jsonDecode(previous.first['result_json'] as String) as Map,
+            ),
+          );
+          db.execute('COMMIT');
+          return result;
+        }
+        final profile = db
+            .select('SELECT * FROM local_profile WHERE singleton=1')
+            .first;
+        final owner = profile['profile_id'];
+        final now = DateTime.now().toUtc().toIso8601String();
+        if (original == null) {
+          db.execute(
+            '''INSERT INTO local_library_entry
+(id, profile_id, title, type, status, progress_milli, local_revision, updated_at)
+VALUES(?, ?, ?, ?, ?, ?, 1, ?)''',
+            [
+              id,
+              owner,
+              draft.title,
+              draft.type.code,
+              draft.status.code,
+              draft.progress?.milli,
+              now,
+            ],
+          );
+        } else {
+          db.execute(
+            '''UPDATE local_library_entry SET title=?, type=?, status=?,
+progress_milli=?, local_revision=local_revision+1, updated_at=?
+WHERE id=? AND profile_id=? AND local_revision=?''',
+            [
+              draft.title,
+              draft.type.code,
+              draft.status.code,
+              draft.progress?.milli,
+              now,
+              id,
+              owner,
+              original.localRevision,
+            ],
+          );
+          if (db.updatedRows != 1) {
+            throw StateError(
+              'Cette entrée a changé. Rouvrez sa fiche avant de réessayer.',
+            );
+          }
+        }
+        final result = db.select(
+          'SELECT * FROM local_library_entry WHERE id=? AND profile_id=?',
+          [id, owner],
+        ).first;
+        db.execute(
+          'INSERT INTO outbox_operation VALUES(?, ?, ?, ?, ?, 1, ?, ?, ?, ?)',
+          [
+            op,
+            owner,
+            profile['device_id'],
+            profile['next_seq'],
+            id,
+            payload,
+            hash,
+            jsonEncode(Map<String, Object?>.from(result)),
+            now,
+          ],
+        );
+        db.execute(
+          'UPDATE local_profile SET next_seq=next_seq+1 WHERE singleton=1',
+        );
+        db.execute('COMMIT');
+        return LibraryEntry.fromMap(result);
+      } catch (_) {
+        db.execute('ROLLBACK');
+        rethrow;
+      }
+    });
+  }
+}

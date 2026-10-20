@@ -172,3 +172,7 @@ Les contraintes d'unicité avec valeurs NULL demandent une stratégie explicite 
 Mesurer données, index, WAL, backups et cache séparément. 100 000 œuvres × 3 textes × 1 Ko ≈ 300 Mo de texte brut décimal ; ce n'est pas la taille réelle PostgreSQL. 100 000 œuvres × 3 covers × 200 Ko ≈ 60 Go de fichiers, hors réplication/cache. Historique, JSON, embeddings et index peuvent multiplier le stockage.
 
 Compacter observations répétitives selon politique sans casser la provenance retenue. La suppression de compte efface données privées, notes, runs privés et embeddings associés, tout en laissant le catalogue partagé légalement conservable. Les backups suivent leur propre cycle d'expiration.
+
+## Première implémentation locale — 20 octobre 2026
+
+Le schéma SQLite v1 réellement exécuté est dans `apps/client/lib/library/library_repository.dart`, au sein du dépôt parent. Il contient local_profile, local_library_entry et outbox_operation uniquement ; les autres tables ci-dessus restent conceptuelles. Voir ADR-019 et LOCAL_LIBRARY pour la précision exacte, les transactions, les révisions locales et le journal avant raccordement au serveur.

@@ -7,14 +7,14 @@ Ne pas transformer les propositions ci-dessous en décisions validées. Les ques
 | Q01 | Flutter Windows/Android | Flutter/Dart confirmé le 20 octobre 2026 ; version à épingler | Choix du framework clos ; version avant initialisation |
 | Q02 | API | ASP.NET Core/C# confirmé le 20 octobre 2026 ; version à épingler | Choix du framework clos ; version avant initialisation |
 | Q03 | DB serveur et accès SQL | PostgreSQL confirmé le 20 octobre 2026 ; accès SQL à choisir | Avant migrations |
-| Q04 | SQLite client / état UI | SQLite confirmé le 20 octobre 2026 ; wrapper/gestion d’état après petit prototype | Avant persistance client |
+| Q04 | SQLite client / état UI | SQLite confirmé ; prototype sqlite3 3.7.1 et StatefulWidget, voir ADR-019 | Avant persistance client |
 | Q05 | Authentification | Compte utilisateur, access/refresh tokens ; méthode d'inscription et récupération à choisir | Avant sync distante |
-| Q06 | Chapitres fractionnaires/spéciaux | Décimal exact + label + scope ; incrément standard 1 configurable plus tard | Avant schéma progression |
+| Q06 | Chapitres fractionnaires/spéciaux | Prototype : millièmes entiers exacts et incrément 1 ; labels/scopes multiples différés, ADR-019 | Avant schéma progression |
 | Q07 | Premier tracker | Choisir selon API/auth/droits et bibliothèque réelle ; pas selon popularité supposée | Avant premier connecteur |
 | Q08 | Direction par tracker | Import et sync ; écriture seulement pour adaptateurs vérifiés et activés | Avant mise en service |
 | Q09 | Dernière modification concurrente | Causalité d'abord ; temps externe fiable ensuite ; revue si indécidable | Avant moteur de sync |
 | Q10 | Fin d'initialisation/MAX | Groupe explicite par import initial, fermé après validation ; sources suivantes = mises à jour | Avant fusion d'import |
-| Q11 | Statuts de lecture | Planned/Reading/Paused/Completed/Dropped | Avant UI et mapping tracker |
+| Q11 | Statuts de lecture | Prototype : Planned/Reading/Paused/Completed/Dropped ; ADR-019 | Revoir au mapping tracker |
 | Q12 | Publication/type contradictions | OTHER/UNKNOWN possibles et sélection avec provenance | Avant catalogue |
 | Q13 | Personnalisation listes | Plusieurs listes, tiers et ordre intra-tier ; capacité facultative | Avant phase préférences |
 | Q14 | Top par tag dynamique ou manuel | Liste manuelle + filtre de contexte, vues dynamiques distinctes | Avant tops |

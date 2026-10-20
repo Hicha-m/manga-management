@@ -37,3 +37,7 @@ Tailles texte/covers sont calculs d'ordre de grandeur, pas mesures de catalogue 
 ## Maintien
 
 Actualiser ce fichier et l'adaptateur lorsque docs changent. Ne pas parcourir Internet pour remplacer les besoins utilisateur ; seuls contrats fournisseurs/versions externes exigent nouvelle vérification. Les liens source sont utiles à la revue mais les versions/manifests utilisés doivent aussi rester récupérables pour replay.
+
+## SQLite client — 20 octobre 2026
+
+[Package sqlite3](https://pub.dev/packages/sqlite3) et [code mainteneur](https://github.com/simolus3/sqlite3.dart) consultés pour le chargement natif multi-plateforme. Version réellement utilisée : 3.7.1, épinglée dans pubspec.yaml et pubspec.lock ; APIs vérifiées dans le package téléchargé et par tests sur de vrais fichiers SQLite. Voir ADR-019 pour les licences et les limites.

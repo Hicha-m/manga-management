@@ -12,7 +12,7 @@ La vision future comprend des notes globales ou par chapitre, de vraies tier lis
 
 ## État réel
 
-Ce dossier constitue une spécification initiale détaillée, pas une application déjà développée. Aucun backend, client, worker, fichier de dépendances, migration ni pipeline CI n'est livré ici. Les commandes de lancement ci-dessous sont des cibles à rendre exécutables pendant l'initialisation du dépôt.
+Ce dossier conserve la spécification initiale et les évolutions documentées. Le dépôt parent contient désormais un client Flutter avec bibliothèque SQLite locale et une API ASP.NET Core minimale. Compte, synchronisation, PostgreSQL, imports, worker et CI restent à développer. Les commandes réellement disponibles figurent dans le [README du dépôt](../README.md), et l’état détaillé dans TASKS. Voir [le premier incrément local](docs/LOCAL_LIBRARY.md).
 
 Les mentions **Confirmé**, **Proposé** et **Ouvert** distinguent les demandes établies des choix techniques de travail. Une proposition ne devient pas une validation utilisateur parce qu'elle apparaît dans plusieurs fichiers.
 
@@ -116,7 +116,7 @@ infra/                         # Déploiement et configuration exemple
 docs/                          # Documentation ci-dessus
 ```
 
-Ces dossiers sont des cibles ; l'archive ne contient que la documentation.
+Ces dossiers sont la structure cible ; `apps/client` et `backend/src/Api` existent dans le dépôt parent. Les autres composants restent à livrer. L’archive documentaire initiale ne contient que la documentation.
 
 ## Installation et lancement à rendre possibles
 
@@ -148,4 +148,4 @@ Les noms ci-dessous sont une convention proposée, pas un parser existant : `API
 
 Demander d'abord la lecture de `AGENTS.md`, `README.md`, `TASKS.md` et des documents du sous-système concerné. Choisir une tâche dont les dépendances sont satisfaites ; implémenter, vérifier puis mettre son état à jour. Les fonctionnalités futures n'impliquent pas leur développement anticipé. La stack est confirmée ; les versions et bibliothèques restent à sélectionner avant de rendre les projets compilables. Voir `OPEN_QUESTIONS.md`.
 
-Le dossier peut être copié à la racine d'un dépôt GitHub. L'état doit ensuite refléter le code réel ; cette version initiale ne prétend pas qu'une fonctionnalité est déjà implémentée.
+L’archive initiale et les fichiers de synthèse historiques ne décrivent pas les développements ultérieurs. Le README du dépôt, TASKS et les preuves datées font foi sur l’état actuel.

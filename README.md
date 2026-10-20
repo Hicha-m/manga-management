@@ -2,17 +2,17 @@
 
 Application Windows et Android de suivi de lectures, utilisable hors ligne.
 
-La stack Flutter/Dart, SQLite locale, ASP.NET Core/C# et PostgreSQL est confirmée depuis le 20 octobre 2026. Le dépôt contient la documentation, un client Flutter Windows/Android généré et une API ASP.NET Core minimale. La bibliothèque et la persistance ne sont pas encore implémentées.
+La stack Flutter/Dart, SQLite locale, ASP.NET Core/C# et PostgreSQL est confirmée depuis le 20 octobre 2026. Le dépôt contient un premier client Flutter Windows/Android avec bibliothèque SQLite locale et une API ASP.NET Core minimale. Le compte, la synchronisation et les imports restent à développer.
 
 - [Documentation du projet](gestionnaire-mangas-docs/README.md)
 - [Backlog et état des travaux](gestionnaire-mangas-docs/TASKS.md)
 - [Décisions techniques](gestionnaire-mangas-docs/docs/DECISIONS.md)
 
-Premier incrément : ajouter une œuvre, modifier sa progression de 30 à 20 et retrouver 20 après redémarrage, hors ligne.
+Premier incrément : bibliothèque locale, ajout et fiche éditable, type et statut, progression exacte (y compris une baisse de 30 à 20), pagination et recherche simple. Voir le [fonctionnement et les vérifications](gestionnaire-mangas-docs/docs/LOCAL_LIBRARY.md).
 
 ## Développement
 
-Outillage : Flutter 3.47.7 / Dart 3.13.5 après mise à niveau (`.flutter-version`), SDK .NET 9.0.122 (`global.json`). Leur mise à niveau et leur support devront être vérifiés avant livraison. PostgreSQL et SQLite ne sont pas encore intégrés.
+Outillage : Flutter 3.47.7 / Dart 3.13.5 après mise à niveau (`.flutter-version`), SDK .NET 9.0.122 (`global.json`). Leur mise à niveau et leur support devront être vérifiés avant livraison. Le package Dart sqlite3 3.7.1 est intégré au client ; PostgreSQL reste à intégrer au serveur.
 
 ```bash
 cd apps/client
@@ -33,4 +33,6 @@ dotnet build backend/src/Api/Api.csproj
 dotnet run --project backend/src/Api
 ```
 
-L’API expose seulement la route de démonstration `/` ; aucun compte ni aucune donnée privée. Le client est encore le compteur de démonstration généré. Installation, démarrage et compteur 0 → 1 vérifiés sur un Samsung SM-N986B via ADB Windows. Le projet Android utilise maintenant Gradle 9.3.1 / AGP 9.1.0 / Kotlin 2.4.0, selon le modèle de Flutter 3.47.7. Voir le [guide d’outillage et les corrections SDK](gestionnaire-mangas-docs/docs/DEVELOPMENT_SETUP.md). Build debug Windows vérifié sous Windows avec Flutter 3.47.7 et Visual Studio Build Tools 2022. Aucune publication n’est configurée.
+L’API expose seulement la route de démonstration `/`. La bibliothèque lit et écrit SQLite sur l’appareil, sans dépendre de cette API. Chaque modification est enregistrée avec son opération locale dans la même transaction ; aucun envoi réseau n’est actif. Les données restent sur cet appareil.
+
+Configuration Android : Gradle 9.3.1 / AGP 9.1.0 / Kotlin 2.4.0, selon le modèle de Flutter 3.47.7. Gradle reste limité à 1 Go et un worker même avec le plafond WSL augmenté à environ 8 Go. Voir le [guide d’outillage et les preuves datées](gestionnaire-mangas-docs/docs/DEVELOPMENT_SETUP.md). Les validations du nouveau parcours SQLite sont dans [LOCAL_LIBRARY](gestionnaire-mangas-docs/docs/LOCAL_LIBRARY.md) et [TASKS](gestionnaire-mangas-docs/TASKS.md). Aucune publication n’est configurée.

@@ -27,6 +27,14 @@ Documentation uniquement. Aucun logiciel, connecteur actif ou environnement de p
 - APK installé et compteur 0 → 1 vérifié sur téléphone Samsung SM-N986B ; build debug et démarrage Windows vérifiés avec Flutter 3.47.7.
 - Plafond WSL d’environ 8 Go vérifié ; limites mémoire Gradle conservées. Bibliothèque, SQLite, sync et distribution de production non livrées.
 
+## 20 octobre 2026 — Première bibliothèque locale
+
+- Compteur remplacé par une bibliothèque personnelle SQLite : ajout, fiche, type, statut, recherche simple et pagination.
+- Progression décimale exacte, valeur inconnue distincte de zéro et correction descendante conservée à la réouverture.
+- Projection et opération locale committées ensemble, avec séquence, hash, idempotence et contrôle de révision locale.
+- Huit tests sur de vrais fichiers SQLite réussis sous WSL et Windows ; fixture de pagination à 10 000 entrées ; builds debug Android et Windows vérifiés.
+- Synchronisation, compte, import/export et catalogue restent à réaliser. Voir ADR-019, LOCAL_LIBRARY et TASKS pour les preuves et limites.
+
 ## À venir
 
 Les prochaines versions devront mentionner les composants réellement développés, migrations, ruptures de contrat et procédures d'upgrade si nécessaires.

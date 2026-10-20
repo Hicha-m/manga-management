@@ -96,3 +96,21 @@ Conséquences et limites :
 Validation ou décision par :
 Liens tâches/tests :
 ```
+
+## ADR-019 — Premier incrément de bibliothèque SQLite
+
+Date : 20 octobre 2026. Statut : choix d’implémentation par l’agent dans le cadre du premier parcours autorisé, révisable ; aucune validation utilisateur spécifique de bibliothèque ou de précision n’est prétendue.
+
+Choix : package `sqlite3` 3.7.1 (MIT), SQL explicite et repository typé, sans ORM ni génération de modèles. Le SDK Flutter 3.47.7 / Dart 3.13.5 permet les native assets du package sur Android et Windows. `path_provider` 2.1.5 et `path` 1.9.1 (BSD) déterminent un fichier dans le dossier privé de support de l’application ; `uuid` 4.5.2 (MIT) et `crypto` 3.0.7 (BSD) fournissent IDs et SHA-256. Versions directes épinglées, dépendances transitives consignées dans le lockfile. Les licences principales ont été lues dans les packages téléchargés ; les notices transitives restent à inclure lors du packaging.
+
+Le repository ouvre et ferme SQLite dans un isolate de travail pour chaque opération, sans connexion native partagée avec l’UI. Pagination par position locale d’insertion décroissante (50 entrées, maximum 100 par appel), une seule page affichée à la fois. Cette stratégie simple pourra évoluer vers un isolate persistant après mesure.
+
+Une installation possède un profil local et un appareil UUID stables. C’est un espace local de développement de la bibliothèque, pas un compte serveur ni une décision définitive sur le parcours sans compte (Q25). Les entrées restent provisoires et privées ; le type saisi ne crée aucune œuvre canonique. Pas de fusion par titre.
+
+Q06 : le premier schéma représente les chapitres de 0 à 999999999,999 en millièmes entiers exacts, affichés/sérialisés en décimal canonique ; NULL est inconnu, 0 est zéro explicite. Les labels spéciaux et numérotations multiples sont différés, pas transformés en nombres fictifs. Q11 : les cinq statuts proposés sont utilisés pour cet incrément. Q04 : UI avec StatefulWidget et état local ; aucune bibliothèque d’état supplémentaire. Ces choix techniques ne tranchent ni les contrats fournisseurs ni le moteur de convergence.
+
+Écriture atomique : projection, révision locale, opération versionnée, hash et séquence appareil dans une transaction SQLite `BEGIN IMMEDIATE`, WAL et `synchronous=FULL`. Un même operation_id/payload renvoie le résultat initial ; un payload différent est refusé. Une révision locale dépassée est refusée. Toute baisse de progression ordinaire est acceptée ; aucun MAX n’est appliqué à la saisie manuelle. La migration initiale utilise `user_version=1` ; une base plus récente est refusée sans effacement.
+
+Limite : l’outbox contient un journal local versionné de snapshots CREATE_ENTRY/UPDATE_ENTRY, pas encore le contrat réseau de `/sync/push`. Une adaptation et des migrations seront requises avant activation de la sync. Aucun compte, jeton, appel réseau, mapping canonique, suppression, import ou traitement de conflits inter-appareils n’est ajouté. Les données ne sont ni synchronisées ni sauvegardées à distance.
+
+Validation : voir `docs/LOCAL_LIBRARY.md` et preuves datées dans TASKS.

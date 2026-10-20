@@ -34,13 +34,13 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 
 | ID / état | Travail concret | Dépendances | Acceptation |
 | --- | --- | --- | --- |
-| LOC-001 TODO | Schema SQLite et migrations locales | BAS-001, Q06/Q11 | Contraintes type/progress ; migration sans effacer outbox |
-| LOC-002 TODO | Repository et query paginée locale | LOC-001 | 10 000 entrées sans chargement images massif |
-| LOC-003 TODO | Ajout manuel/provisoire et fiche | LOC-002 | Titre requis, type unique si canonique, missing fields gérés |
-| LOC-004 TODO | Saisie progression, +/− et status | LOC-003, DOMAIN | Baisse acceptée, NULL distinct de 0, erreurs visibles |
-| LOC-005 TODO | Transaction projection + outbox | LOC-004, BAS-005 | Crash après commit : saisie et opération toujours présentes |
+| LOC-001 DONE | Schema SQLite et migrations locales | BAS-001, Q06/Q11 | Contraintes type/progress ; migration sans effacer outbox |
+| LOC-002 DONE | Repository et query paginée locale | LOC-001 | 10 000 entrées sans chargement images massif |
+| LOC-003 DONE | Ajout manuel/provisoire et fiche | LOC-002 | Titre requis, type unique si canonique, missing fields gérés |
+| LOC-004 DONE | Saisie progression, +/− et status | LOC-003, DOMAIN | Baisse acceptée, NULL distinct de 0, erreurs visibles |
+| LOC-005 IN_PROGRESS | Transaction projection + outbox | LOC-004, BAS-005 | Crash après commit : saisie et opération toujours présentes |
 | LOC-006 TODO | Recherche titres/alt titles normalisée | LOC-002, BAS-006 | Accents/variantes, homonymes non fusionnés, p95 mesuré |
-| LOC-007 TODO | UI bibliothèque Windows/Android | LOC-002/004 | Responsive, clavier/tactile, états vide/offline |
+| LOC-007 IN_PROGRESS | UI bibliothèque Windows/Android | LOC-002/004 | Responsive, clavier/tactile, états vide/offline |
 | LOC-008 TODO | Cache cover borné + fallback | LOC-007, Q18 | Cache plafonné ; URL cassée non bloquante |
 
 ## Identité et synchronisation — P0
@@ -181,3 +181,19 @@ Branche `chore/verification-cibles`. RAM WSL vérifiée : 7,8 Gio au total, envi
 - Périmètre : recette du compteur généré et compilation des cibles ; bibliothèque SQLite, synchronisation, CI, worker et distribution release restent à réaliser. BAS-002 reste en cours selon ses critères complets. Aucun résultat de test métier ajouté artificiellement.
 
 Contrôle de lancement Windows : fenêtre `manga_management` présente, application répondante après 5 s, fermeture normale avec code 0. Contrôle documentaire : `git diff --check` réussi.
+
+## Bibliothèque locale v1 — 20 octobre 2026
+
+Branche `feat/bibliotheque-locale`. Choix d’implémentation documentés dans ADR-019 (pas de validation utilisateur spécifique inventée) : sqlite3 3.7.1, accès natif dans un isolate, path_provider pour le dossier privé, profils d’installation locaux, progression en millièmes exacts et cinq statuts. Les aspects client nécessaires de BAS-001 sont résolus ; le worker et l’accès SQL serveur ne bloquent pas ce parcours local.
+
+- LOC-001 : schéma v1, contraintes type/statut/progression, réouverture préservant profil/outbox/séquence ; base future refusée sans effacement. Il n’existe pas encore de migration v1 vers une version ultérieure.
+- LOC-002 : repository typé, pagination par curseur limitée à 50 (maximum 100), une seule page en UI ; fixture synthétique 10 000 entrées et deux pages disjointes, aucune image chargée. Recherche simple LIKE paramétrée, sans normalisation des accents ni titres alternatifs : LOC-006 reste TODO.
+- LOC-003/004 : ajout privé provisoire, fiche éditable, type unique saisi, statut, progression inconnue distincte de 0, décimales et baisse acceptées, boutons +1/−1, erreurs visibles et saisies conservées. Les entrées ne créent aucune œuvre canonique ; aucun rapprochement par titre.
+- LOC-005 : projection, journal local versionné, hash, résultat initial et séquence committés ensemble ; rollback simulé sur erreur outbox, retry idempotent et révision locale dépassée testés. Reste IN_PROGRESS car le raccordement au contrat réseau BAS-005, les accusés et le replay serveur ne sont pas livrés.
+- LOC-007 : bibliothèque, recherche, navigation par pages, états vide/erreur/chargement, formulaire et boutons Material Windows/Android. Reste IN_PROGRESS pour recette étendue clavier/accessibilité et comportement après sync réelle. Aucun écran de compte ou bouton de sync fictif.
+
+Contrôles : formatage Dart et analyse sans problème ; 8 tests réussis sous WSL, et les mêmes 8 sous Windows sur de vrais fichiers SQLite temporaires. Fixture 10 000 entrées : première page de 50 mesurée une fois à 11 ms sous WSL et 18 ms sous Windows (runtime de test, pas un p95 ni une mesure de téléphone). Build APK debug réussi en 115,3 s (Android Platform 35 et CMake 3.22.1 installés automatiquement selon les dépendances) ; build debug Windows réussi en 74,4 s dans une copie locale temporaire sans caches WSL. Avertissement MSB8029 lié au dossier temporaire Windows, sans échec. Fenêtre Windows répondante après 5 s et fermeture normale, code 0.
+
+Limites : aucune authentification, synchronisation, import/export, suppression, catalogue distant ou sauvegarde. La base locale n’est pas chiffrée par l’application. Le contrat du journal local n’est pas envoyé tel quel au futur serveur. Aucun test de restauration ni simulation de panne électrique réelle ; le rollback et la réouverture sont vérifiés avec SQLite réel. Les artefacts de compilation et données de test restent hors Git.
+
+Recette sur Samsung SM-N986B via ADB Windows : installation réussie, création de l’entrée synthétique `Lecture test locale` au chapitre 30, correction à 20 puis arrêt forcé et relance du processus ; l’interface affiche toujours `Chapitre 20`. Cette entrée test reste visible pour revue. Aucun effacement des données ni modification des réglages réseau du téléphone. L’outbox n’a pas été envoyée. Les preuves unitaires réelles de rollback et d’outbox complètent cette recette UI.
