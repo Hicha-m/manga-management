@@ -1,0 +1,149 @@
+# Backlog opérationnel
+
+## État au 7 octobre 2026
+
+Documentation initiale produite. Aucun développement applicatif commencé. Statuts : `TODO`, `BLOCKED_DECISION`, `IN_PROGRESS`, `DONE`. Les questions bloquent seulement leurs tâches dépendantes. Priorités P0 socle/garantie, P1 MVP utile, P2 enrichissement, P3 vision future.
+
+Le prochain incrément recommandé est le choix du socle et une tranche verticale locale : afficher une entrée → modifier une progression → persister → redémarrer. Le test de concurrence sync doit arriver avant d'intégrer plusieurs trackers.
+
+## Réalisé
+
+- [x] DOC-001 — Créer les sept fichiers racine et les documents métier/techniques détaillés.
+- [x] DOC-002 — Séparer contraintes confirmées, propositions et questions ouvertes.
+- [x] DOC-003 — Vérifier cohérence, liens, exemples et couverture ; produire archive finale. Contrôle documentaire : 26 fichiers, 29 liens locaux valides, 7 exemples JSON valides et clôture des blocs de code vérifiée. Archive contrôlée par comparaison des octets avec les fichiers sources.
+
+## Socle — P0
+
+| ID / état | Travail concret | Dépendances | Acceptation |
+| --- | --- | --- | --- |
+| BAS-001 BLOCKED_DECISION | Acter client/API/DB/worker et versions | Q01–Q04/Q15 | ADR avec choix, versions, raisons ; pas de validation inventée |
+| BAS-002 TODO | Initialiser dépôt et arborescence minimale | BAS-001 | Projets compilables, README commands réelles, secrets exclus |
+| BAS-003 TODO | Configuration exemple et validation startup | BAS-002 | Variables documentées ; startup refuse secret manquant en prod |
+| BAS-004 TODO | CI format/analyse/build/tests | BAS-002 | Échec observable, jobs adaptés Windows/Android/.NET |
+| BAS-005 TODO | Contrats versionnés et conventions erreurs | BAS-002 | Schémas API/job/opération validés sur fixtures |
+| BAS-006 TODO | Fixture 10 000 entrées et corpus matching | Aucun | Seed/version/hash ; homonymes, alts, erreurs et progressions |
+| BAS-007 TODO | Prototype budget production 1 Go total | BAS-002/003 | API + DB + ordonnanceur sous charge, RSS/OOM/WAL consignés |
+
+## Bibliothèque locale — P0/P1
+
+| ID / état | Travail concret | Dépendances | Acceptation |
+| --- | --- | --- | --- |
+| LOC-001 TODO | Schema SQLite et migrations locales | BAS-001, Q06/Q11 | Contraintes type/progress ; migration sans effacer outbox |
+| LOC-002 TODO | Repository et query paginée locale | LOC-001 | 10 000 entrées sans chargement images massif |
+| LOC-003 TODO | Ajout manuel/provisoire et fiche | LOC-002 | Titre requis, type unique si canonique, missing fields gérés |
+| LOC-004 TODO | Saisie progression, +/− et status | LOC-003, DOMAIN | Baisse acceptée, NULL distinct de 0, erreurs visibles |
+| LOC-005 TODO | Transaction projection + outbox | LOC-004, BAS-005 | Crash après commit : saisie et opération toujours présentes |
+| LOC-006 TODO | Recherche titres/alt titles normalisée | LOC-002, BAS-006 | Accents/variantes, homonymes non fusionnés, p95 mesuré |
+| LOC-007 TODO | UI bibliothèque Windows/Android | LOC-002/004 | Responsive, clavier/tactile, états vide/offline |
+| LOC-008 TODO | Cache cover borné + fallback | LOC-007, Q18 | Cache plafonné ; URL cassée non bloquante |
+
+## Identité et synchronisation — P0
+
+| ID / état | Travail concret | Dépendances | Acceptation |
+| --- | --- | --- | --- |
+| SYN-001 BLOCKED_DECISION | Acter ordre/concurrence R2 et init | Q09/Q10 | Exemples et tests attendus validés ; timestamps ambigus explicites |
+| SYN-002 TODO | Auth et sessions/appareils | BAS-003, Q05 | Isolation, rotation/revocation, stockage tokens sécurisé |
+| SYN-003 TODO | Schema library/history/operations/feed | SYN-001, BAS-005 | État + opération + événement atomiques |
+| SYN-004 TODO | Push idempotent par UUID/hash | SYN-002/003 | Retry même effet ; UUID autre payload refusé |
+| SYN-005 TODO | Change feed commit-ordered et pull | SYN-003 | Deux commits inversés ne provoquent aucune omission |
+| SYN-006 TODO | Snapshot bootstrap paginé cohérent | SYN-005, BAS-007 | Pages à révision R puis delta > R ; mémoire bornée |
+| SYN-007 TODO | Engine client push/pull et retry | LOC-005, SYN-004/005 | Transport coupé puis reprise ; accusés partiels corrects |
+| SYN-008 TODO | Conflits et replay projection optimiste | SYN-001/007 | Variantes conservées ; pas d'écrasement saisie pending |
+| SYN-009 TODO | Tombstones et cursor expiration | SYN-005/007 | Ancien appareil ne ressuscite pas entrée supprimée |
+| SYN-010 TODO | Tests réels deux appareils | SYN-006–009 | 80→20, horloge fausse, outbox durable et convergence |
+
+## Catalogue et matching — P1
+
+| ID / état | Travail concret | Dépendances | Acceptation |
+| --- | --- | --- | --- |
+| CAT-001 TODO | Schema œuvres/titres/sources et R1 | BAS-005, DATABASE | ID source unique ; genre/type distincts ; alts préservés |
+| CAT-002 TODO | RAW + observations + hashes de champs | CAT-001 | RAW immuable ; fetch inchangé mis à jour ; secrets exclus |
+| CAT-003 TODO | Normalizer deterministe versionné | CAT-002, BAS-006 | Original conservé ; suffixes suite non perdus |
+| CAT-004 TODO | Retrieval de candidats indexé | CAT-003 | Pas toutes-paires ; recall candidates mesuré |
+| CAT-005 TODO | Scoring explainable et décisions | CAT-004 | Features/absences/poids/marge ; aucun faux % de probabilité |
+| CAT-006 TODO | File de revue et résolution privée | CAT-005, LOC-003 | Bibliothèque usable pendant matching ; aucune fusion globale libre |
+| CAT-007 TODO | Sélection métadonnées/provenance | CAT-002/003 | Langue/source/règle/raison ; résultats anciens protégés |
+| CAT-008 TODO | Recherche/fiches API + projection locale | CAT-001/007, SYN-007 | Pages bornées ; metadata refresh n'altère aucun champ privé |
+| CAT-009 TODO | Procédure de correction merge/split | CAT-006, SYN-008 | Mapping auditable ; notes/progressions conservées |
+
+## Imports et exports — P1
+
+| ID / état | Travail concret | Dépendances | Acceptation |
+| --- | --- | --- | --- |
+| IMP-001 TODO | Parser CSV robuste et preview | LOC-001, IMPORT_EXPORT | UTF-8/BOM/quotes/multiline ; title+chapter suffisant |
+| IMP-002 TODO | Mapping/validation/modes d'import | IMP-001, SYN-001 | Champs vides exacts ; mode initial différent update |
+| IMP-003 TODO | Batches persistés et reprise | IMP-002, CAT-005 | Chaque ligne comptée ; arrêt après commit sans doublon |
+| IMP-004 TODO | Baseline MAX puis replay opérations | IMP-003, SYN-003/008 | Initial 30/50→50, correction ultérieure 20 conservée |
+| IMP-005 TODO | UI progression/bilan/cancel partiel | IMP-003, CAT-006 | App navigable ; lignes déjà appliquées visibles |
+| IMP-006 TODO | Export CSV réversible et sûr tableur | IMP-002 | Escaping, decimals, Unicode, roundtrip |
+| IMP-007 TODO | Export privé structuré et restauration | IMP-006, SYN-002 | Manifest/checksums ; aucun token/autre compte |
+| IMP-008 TODO | Benchmark import 10 000 lignes | IMP-003–005, BAS-006/007 | Temps/RAM/erreurs/compteurs enregistrés |
+
+## Sources et trackers — P1/P2
+
+| ID / état | Travail concret | Dépendances | Acceptation |
+| --- | --- | --- | --- |
+| EXT-001 BLOCKED_DECISION | Choisir et vérifier premier provider | Q07/Q08/Q24 | Auth, droits, quotas, scopes, champs et capacité documentés |
+| EXT-002 TODO | Interface d'adaptateur + fixtures | EXT-001, BAS-005 | Catalogue et progression distingués ; caps vérifiées |
+| EXT-003 TODO | Connect/renew/disconnect sécurisé | EXT-002, SYN-002 | Token non exposé ; state/redirect vérifiés si OAuth |
+| EXT-004 TODO | Import tracker initial + pagination | EXT-003, IMP-004 | MAX seulement baseline ; corpus/résumé complet |
+| EXT-005 TODO | Sync ordinaire entrante/sortante | EXT-004, SYN-008 | Correction descendante ; écrire seulement binding confirmé |
+| EXT-006 TODO | Anti-écho et timestamp manquant | EXT-005 | Réimport inchangé ne devient pas « nouvelle modification » |
+| EXT-007 TODO | Refresh ciblé et bouton prioritaire | CAT-008, WRK-001 | Job actif dedup ; quotas/401/429 ; ancienne fiche visible |
+| EXT-008 TODO | Deuxième provider via même contrat | EXT-006/007 | Tests spécifiques ; pas promesse mêmes capacités |
+
+## Queue et worker — P0 fondations, P2 distribution
+
+| ID / état | Travail concret | Dépendances | Acceptation |
+| --- | --- | --- | --- |
+| WRK-001 TODO | Queue PostgreSQL et calculation_key | CAT-002, BAS-005 | Dedup calcul, priorité, index et batches bornés |
+| WRK-002 TODO | Claim atomique, leases, fencing | WRK-001 | Deux workers concurrents ; old generation refusée |
+| WRK-003 TODO | Heartbeat/retry/dead-letter | WRK-002 | Crash/reprise ; essais bornés ; erreurs permanentes distinguées |
+| WRK-004 TODO | API résultats validation/idempotence | WRK-002, CAT-007 | Hash recalculé ; provenance attendue ; reçu durable |
+| WRK-005 TODO | Hôte autonome config/auth/handlers | WRK-003/004, Q15/Q16 | Lancement → cycle automatique ; token scoped |
+| WRK-006 TODO | Handlers normalize/clean/matching | WRK-005, CAT-003/005 | Runs/version/config ; replay exact sur fixture |
+| WRK-007 TODO | Métriques ressources et bilan | WRK-005 | RSS, temps, acceptés/rejetés ; pas CPU quota fictif |
+| WRK-008 TODO | Distribution et smoke test Windows | WRK-006/007 | Fonctionne sans SDK si prévu ; restart PC, paths espaces |
+| WRK-009 TODO | Backfill pipeline version nouvelle | WRK-006, CAT-007 | RAW inchangé retraité ; sélection réversible |
+
+## Notes et listes — P2
+
+| ID / état | Travail concret | Dépendances | Acceptation |
+| --- | --- | --- | --- |
+| PREF-001 TODO | Notes globales/spécifiques et versions | SYN-008, Q27 | Global sans chapitre ; plages valides ; private |
+| PREF-002 TODO | Éditeur local/autosave/historique | PREF-001, LOC-005 | Reprise après crash ; variantes concurrentes préservées |
+| PREF-003 TODO | Listes/tiers/items et moves | SYN-008, Q13/Q14 | Ordre tiers + items ; labels indépendants ; plusieurs listes |
+| PREF-004 TODO | UI grands tiers + Top100/contextes | PREF-003 | Virtualisation, tactile/clavier, classement facultatif |
+| PREF-005 TODO | Sync et export notes/listes | PREF-002/004, IMP-007 | Pas de déplacement/texte perdu en concurrence |
+
+## Recommandations et RAG — P3
+
+| ID / état | Travail concret | Dépendances | Acceptation |
+| --- | --- | --- | --- |
+| AI-001 TODO | Snapshot préférences et benchmark | PREF-005, CAT-007 | Inputs/révisions/seed/hash, privacy, split temporel |
+| AI-002 TODO | Baseline filtres + ranking expliqué | AI-001 | Reasons réelles, non classé inconnu, comparaison versions |
+| AI-003 BLOCKED_DECISION | Choisir embeddings/modèle et budget | Q17, AI-002 | Mesures CPU/RAM/stockage/coût ; pas sur prod 1 Go |
+| AI-004 TODO | Index retrieval privé versionné | AI-003, Q23 | user filter avant retrieval, invalidation versions |
+| AI-005 TODO | RAG notes avec frontière spoilers | AI-004, PREF-001 | Unknown/global exclus mode strict, citations réelles |
+| AI-006 TODO | Replay/evaluation/mise à jour consentie | AI-005 | Pas d'écriture libre agent ; limites LLM documentées |
+
+## Exploitation — à livrer avant exposition
+
+| ID / état | Travail concret | Dépendances | Acceptation |
+| --- | --- | --- | --- |
+| OPS-001 TODO | Logs structurés et métriques bornées | BAS-002 | Request/job/run corrélés ; aucun secret ; pas cardinalité explosive |
+| OPS-002 TODO | Déploiement TLS et health checks | BAS-007, SYN-002 | DB privée ; absence worker non fatale |
+| OPS-003 TODO | Backups externalisés et restore | DATABASE, Q22 | Restauration isolée testée ; clés récupérables |
+| OPS-004 TODO | Migrations compatible client offline | SYN-009 | Ancien schema/cursor gérés ; pas outbox perdue |
+| OPS-005 TODO | Audit isolation, inputs et permissions | SECURITY, SYN-010 | Aucun accès transversal, job injection/SSRF refusés |
+| OPS-006 TODO | Rétention et suppression privée | IMP-007, SYN-009 | Suppression notes/runs/vecteurs, politique backups |
+| OPS-007 TODO | Release/versioning packages | BAS-004, WRK-008 | Artefacts Windows/Android/worker, checksums, changelog réel |
+| OPS-008 TODO | Recette MVP et docs de lancement | Phases 0–4 pertinentes | Commandes exécutables, tests, limitations et mesures consignés |
+
+## Comment clore une tâche
+
+Ajouter date, commit/PR si existant, contrôles effectués et limitation restante dans une ligne de preuve. Remplacer état par DONE uniquement après acceptance. Une tâche bloquée a un motif spécifique ; aucun « done » générique sur toute une phase.
+
+## Dépendances à respecter
+
+Le worker lourd peut attendre, mais provenance/queue minimale nécessaires aux imports ne doivent pas attendre des mois. Les notes peuvent être développées avant un deuxième tracker si le noyau converge ; le RAG dépend de notes fiables. La release MVP ne suppose pas que toutes les lignes de ce backlog futur soient terminées.

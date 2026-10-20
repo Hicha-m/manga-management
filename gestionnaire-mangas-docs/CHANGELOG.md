@@ -1,0 +1,24 @@
+# Changelog
+
+Toutes les entrées décrivent une livraison réelle. Les versions documentaires ne représentent pas des versions d'application.
+
+## 0.1.0 — Documentation — 2026-10-07
+
+### Ajouté
+
+- Spécification du gestionnaire Windows/Android offline-first.
+- Règles de type unique, progression initiale MAX puis dernière modification.
+- Architecture locale/serveur/worker et contrainte totale de production 1 Go/4 vCPU.
+- Modèle catalogue multisource, bibliothèque privée, titres, provenance et transformations versionnées.
+- Contrats de synchronisation, API, imports, matching et jobs.
+- Vision des notes, tier lists personnalisées, tops, recommandations et RAG.
+- Roadmap, backlog, conventions, tests, opérations, sécurité et mesures.
+- Distinction des besoins confirmés, propositions et questions ouvertes.
+
+### État
+
+Documentation uniquement. Aucun logiciel, connecteur actif ou environnement de production n'est annoncé comme livré.
+
+## À venir
+
+Les prochaines versions devront mentionner les composants réellement développés, migrations, ruptures de contrat et procédures d'upgrade si nécessaires.
