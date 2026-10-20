@@ -210,9 +210,9 @@ Décision import sans date — 20 octobre 2026 (ADR-023) : premier import des no
 
 Analyse des formats reçus — 20 octobre 2026 : sept échantillons privés examinés en lecture seule (CSV, TXT délimité, JSON Comick, XML MAL manga/anime, JSON GDPR AniList). Voir docs/IMPORT_FORMATS.md. IMP-001/002 restent TODO ; codes numériques et sémantique des dates à vérifier. Aucun import applicatif ni test de parser livré. Contrôles : parsing des structures avec Python standard, relecture et `git diff --check`. Les données privées et la modification utilisateur de `.gitignore` sont exclues du commit.
 
-## Extension anime — confirmée le 20 octobre 2026
+## Après le MVP — Extension anime confirmée le 20 octobre 2026
 
-ADR-024 : périmètre utilisateur confirmé, fonctionnalités restant à développer.
+ADR-024 : fonctionnalité future confirmée, différée après le MVP. Les tâches ANI ci-dessous restent TODO mais ne sont ni actives ni bloquantes pour le MVP ; aucune dépendance du MVP ne doit pointer vers elles.
 
 | ID / état | Travail concret | Dépendances | Acceptation |
 | --- | --- | --- | --- |
@@ -222,3 +222,5 @@ ADR-024 : périmètre utilisateur confirmé, fonctionnalités restant à dévelo
 | ANI-004 TODO | Contrôles unités/identité et convergence anime | ANI-002/003, SYN-007 | Anime et manga homonymes distincts ; retry, import initial, correction descendante et reprise vérifiés |
 
 Contrôles de cette décision documentaire : relecture du diff et `git diff --check`. Aucun test applicatif, migration ou build anime exécuté ; données privées et modification utilisateur de `.gitignore` exclues du commit.
+
+Priorité MVP précisée par l’utilisateur : les animes sont différés après le MVP. Les enums et besoins courants restent centrés manga ; les contrats anime sont des notes futures. Contrôles : relecture et `git diff --check` ; aucun changement applicatif ni test/build exécuté.

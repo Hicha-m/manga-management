@@ -177,6 +177,8 @@ Compacter observations répétitives selon politique sans casser la provenance r
 
 Le schéma SQLite v1 réellement exécuté est dans `apps/client/lib/library/library_repository.dart`, au sein du dépôt parent. Il contient local_profile, local_library_entry et outbox_operation uniquement ; les autres tables ci-dessus restent conceptuelles. Voir ADR-019 et LOCAL_LIBRARY pour la précision exacte, les transactions, les révisions locales et le journal avant raccordement au serveur.
 
-## Extension anime à concevoir — ADR-024
+## Extension anime à concevoir — ADR-024 — après le MVP
+
+Fonctionnalité différée : les indications suivantes concernent uniquement une évolution après le MVP. Aucun ajout de type, unité, migration ou contrat anime n’est requis pour livrer le MVP manga.
 
 Le modèle conceptuel doit inclure ANIME et une unité de progression explicite ; le schéma réel SQLite v1 ne les supporte pas. Les identités externes incluent le média/espace source (un ID MAL anime n’est pas un ID MAL manga). Avant migration, définir épisode/chapitre/volume, préserver la progression manga en millièmes et l’outbox, puis tester migration et compatibilité des payloads versionnés. Les anciennes colonnes de progression ci-dessus ne constituent pas encore un contrat anime.

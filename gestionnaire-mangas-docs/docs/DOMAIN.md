@@ -8,9 +8,9 @@ Le nombre d'œuvres du catalogue n'est ni le nombre de lignes CSV, ni la taille 
 
 ## R1 — Un type unique
 
-`work.type ∈ {MANGA, MANHWA, MANHUA, ANIME, OTHER}` et non nul. Les fournisseurs peuvent utiliser d'autres typologies ; leur valeur originale est archivée et un mapping versionné propose le type interne. Pays d'origine et langue initiale sont des indices, pas une preuve absolue. Traduction française d'un manhwa → toujours manhwa si identité connue.
+`work.type ∈ {MANGA, MANHWA, MANHUA, OTHER}` et non nul. Les fournisseurs peuvent utiliser d'autres typologies ; leur valeur originale est archivée et un mapping versionné propose le type interne. Pays d'origine et langue initiale sont des indices, pas une preuve absolue. Traduction française d'un manhwa → toujours manhwa si identité connue.
 
-Les tags/genres sont multiples et ne remplacent pas le type. Roman source, adaptation BD, anime et suite sont des identités distinctes reliables par `work_relation`. Les animes font partie du périmètre confirmé (ADR-024), mais leur prise en charge applicative reste à développer. Les autres médias ne sont pas ajoutés automatiquement.
+Les tags/genres sont multiples et ne remplacent pas le type. Roman source, adaptation BD, anime et suite sont des identités distinctes reliables par `work_relation`. Les animes sont confirmés comme fonctionnalité future hors MVP (ADR-024), à concevoir après le MVP. Les autres médias ne sont pas ajoutés automatiquement.
 
 ## R2 — Initialisation MAX, puis dernière modification
 
@@ -86,6 +86,8 @@ Jobs : `PENDING`, `LEASED`, `RUNNING`, `SUCCEEDED`, `FAILED`, `DEAD_LETTER`, `CA
 | Tier renommé, ordre intact | Préférence de rang intacte |
 | Note globale sans périmètre | Utilisable en recherche normale, exclue du RAG strict anti-spoiler |
 
-## Extension anime confirmée — ADR-024
+## Extension anime confirmée — ADR-024 — après le MVP
+
+Fonctionnalité différée : les indications suivantes concernent uniquement une évolution après le MVP. Aucun ajout de type, unité, migration ou contrat anime n’est requis pour livrer le MVP manga.
 
 Type ANIME proposé comme valeur de l’enum interne étendue. Une adaptation anime et son manga restent des œuvres distinctes, avec leurs propres IDs, entrées, statuts et progressions. Chapitres pour la lecture, épisodes pour le visionnage, volumes séparés : aucun MAX inter-unités ni conversion arbitraire. Les règles de date de modification, d’initialisation unique, d’ajout manuel et d’historique s’appliquent également aux animes. Les contrats devront porter explicitement l’unité. Saison, film, OVA/ONA et épisodes spéciaux : conserver l’identité et le format fournis ; leur modélisation détaillée reste à préciser avant migration. Le schéma SQLite v1 reste limité aux types et chapitres actuellement implémentés.

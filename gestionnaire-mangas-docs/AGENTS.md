@@ -2,7 +2,7 @@
 
 ## Portée
 
-Ce fichier s'applique à tout le dépôt. Le projet est un gestionnaire de mangas, manhwa, manhua et animes, distinct des autres projets de son propriétaire. À la création de cette documentation, aucun code applicatif n'est implémenté.
+Ce fichier s'applique à tout le dépôt. Le projet est un gestionnaire de mangas, manhwa et manhua (animes prévus plus tard, hors MVP), distinct des autres projets de son propriétaire. À la création de cette documentation, aucun code applicatif n'est implémenté.
 
 ## Ordre de lecture
 
@@ -28,7 +28,7 @@ Stack confirmée le 20 octobre 2026 : Flutter/Dart, SQLite locale, API ASP.NET C
 
 ## Invariants obligatoires
 
-1. Une œuvre = un type (animes inclus dans le périmètre depuis le 20 octobre 2026). Une langue ne suffit pas à déterminer ce type. Anime et adaptation manga sont des œuvres distinctes ; épisodes, chapitres et volumes ne sont jamais fusionnés en une progression unique sans convention explicite.
+1. Une œuvre = un type (MVP manga/manhwa/manhua/autre ; animes différés hors MVP). Une langue ne suffit pas à déterminer ce type. Anime et adaptation manga sont des œuvres distinctes ; épisodes, chapitres et volumes ne sont jamais fusionnés en une progression unique sans convention explicite.
 2. MAX uniquement pendant l'initialisation d'une entrée. Ensuite, une modification plus récente peut réduire la progression.
 3. Une entrée utilisateur n'est pas une œuvre externe ; les IDs de fournisseurs ne sont pas les IDs canoniques.
 4. Aucune suppression de donnée privée lors d'un refresh catalogue ou d'un matching.
@@ -50,6 +50,8 @@ Stack confirmée le 20 octobre 2026 : Flutter/Dart, SQLite locale, API ASP.NET C
 - Les commits locaux et la création de branches sont autorisés par ce workflow. Push, publication, fusion et déploiement nécessitent une demande correspondante de l’utilisateur ; ne pas faire de push forcé, réécrire un historique partagé ni supprimer une branche distante sans autorisation explicite.
 
 ## Travail quotidien
+
+Priorité explicite au MVP manga/manhwa/manhua. Ne pas développer le modèle, les migrations, les imports ou l’UI anime pendant le MVP ; ANI-001 à ANI-004 sont différées et ne sont pas des prérequis à sa livraison.
 
 Prendre une tâche claire, relire ses dépendances, puis implémenter un incrément testable. Réutiliser composants, codecs et schémas existants. Les noms doivent rester identiques dans code, documentation et contrats. Ne pas générer des dizaines de couches vides pour suivre un dessin d'architecture.
 

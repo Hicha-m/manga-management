@@ -28,7 +28,7 @@ Acceptation : fixture reproductible ; navigation et saisie restent réactives pe
 
 ### REQ-010 — Œuvre et type — C
 
-Chaque œuvre a exactement un type : `MANGA`, `MANHWA`, `MANHUA`, `ANIME`, `OTHER` (extension ANIME à implémenter, ADR-024). Genre et tags sont des classifications multiples distinctes. Les conflits de type sont conservés comme observations sources puis résolus pour le champ canonique.
+Chaque œuvre a exactement un type : `MANGA`, `MANHWA`, `MANHUA`, `OTHER` pour le MVP. ANIME est réservé à une extension future hors MVP (ADR-024). Genre et tags sont des classifications multiples distinctes. Les conflits de type sont conservés comme observations sources puis résolus pour le champ canonique.
 
 Acceptation : contrainte DB et validation API ; aucun tableau de types sur `work`. Type `OTHER` possible si indéterminé ; ne pas l'inférer d'une traduction française.
 
@@ -154,7 +154,7 @@ Acceptation future : isolation entre comptes ; contenu post-progression exclu ; 
 
 Ces seuils sont négociables selon les mesures. Ils ne fixent pas un nombre d'utilisateurs simultanés encore inconnu.
 
-### REQ-024 — Suivi des animes — C
+### REQ-024 — Suivi des animes — F, confirmé pour plus tard, hors MVP
 
 Extension confirmée le 20 octobre 2026 : importer et suivre les animes, notamment l’export MAL anime fourni. Ajouter et corriger manuellement la progression en épisodes, y compris hors ligne et à la baisse. Initialisation MAX uniquement entre épisodes comparables d’une même œuvre ; ensuite date de modification gagnante et historique borné. Les imports sans date suivent ADR-023.
 

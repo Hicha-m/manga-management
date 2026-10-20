@@ -51,3 +51,5 @@ Les prochaines versions devront mentionner les composants réellement développ�
 - Analyse structurelle de sept formats d’import fournis, documentée dans IMPORT_FORMATS ; distinction anime/manga et limites des dates identifiées. Aucun import applicatif livré.
 
 - Extension au suivi des animes confirmée (ADR-024) : progression en épisodes et import MAL anime prévus, identités séparées des mangas. Documentation/backlog uniquement ; support applicatif à développer.
+
+- Priorité corrigée sur demande utilisateur : animes différés après le MVP manga/manhwa/manhua ; aucune tâche anime ne bloque ni ne retarde le MVP.

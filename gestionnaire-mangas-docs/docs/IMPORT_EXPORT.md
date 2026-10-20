@@ -98,6 +98,8 @@ Les formats réels seront fournis par l’utilisateur : examiner extension, stru
 
 Les sept formats fournis ont été examinés en lecture seule ; structures, volumes, mappings candidats et limites des dates sont consignés dans [IMPORT_FORMATS.md](IMPORT_FORMATS.md). Aucun importeur applicatif n’est encore livré.
 
-## Extension anime confirmée
+## Extension anime confirmée — après le MVP
+
+Fonctionnalité différée : les indications suivantes concernent uniquement une évolution après le MVP. Aucun ajout de type, unité, migration ou contrat anime n’est requis pour livrer le MVP manga.
 
 L’export MAL `myanimelist/anime` entre dans le périmètre (ADR-024). Mapper `series_animedb_id` dans l’espace MAL anime, distinct de MAL manga ; `my_watched_episodes` est la progression personnelle, `series_episodes` le total catalogue. Le format `series_type` (TV, film, OVA, etc.) reste une métadonnée source, distincte du statut de visionnage. Prévoir type/unité dans le format d’échange versionné et préserver le CSV minimal manga existant ; contrat exact à définir avant implémentation.

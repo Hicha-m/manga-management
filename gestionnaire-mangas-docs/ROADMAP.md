@@ -60,6 +60,6 @@ Sortie : benchmark reproductible, pas de score présenté comme probabilité non
 
 Reader de scans, téléchargement de chapitres, commentaires publics, rôles superviseur/admin dans le produit, énorme import exhaustif obligatoire, copie permanente de toutes les covers, Kubernetes, entraînement de grand modèle, agent écrivant librement sans confirmation. Aucune de ces idées n'est nécessaire pour livrer le besoin établi.
 
-## Extension confirmée — Suivi des animes
+## Après le MVP — Suivi des animes
 
-Le 20 octobre 2026, le périmètre est étendu aux animes (ADR-024). Prévoir modèle/migration, édition locale en épisodes, imports MAL anime et tests d’identité/unité ; appliquer ensuite les mêmes garanties de synchronisation. Suivi dans ANI-001 à ANI-004 ; aucune date de livraison ni lecture vidéo annoncée.
+Le 20 octobre 2026, le suivi des animes est confirmé pour plus tard, hors MVP (ADR-024). Priorité au MVP manga : aucune tâche anime ne le bloque et aucun développement anime n’est engagé maintenant. Prévoir modèle/migration, édition locale en épisodes, imports MAL anime et tests d’identité/unité ; appliquer ensuite les mêmes garanties de synchronisation. Suivi dans ANI-001 à ANI-004 ; aucune date de livraison ni lecture vidéo annoncée.

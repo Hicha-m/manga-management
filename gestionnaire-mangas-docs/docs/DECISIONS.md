@@ -151,10 +151,10 @@ L’utilisateur pourra fournir ses formats réels. Leur prise en charge sera dé
 
 ## ADR-024 — Extension du projet au suivi des animes
 
-Date : 20 octobre 2026. Statut : accepté — réponse utilisateur « oui pour étendre » à la question sur le fichier anime fourni.
+Date : 20 octobre 2026. Statut : accepté comme fonctionnalité future, hors MVP — réponse utilisateur « oui pour étendre », puis précision explicite « pas pour maintenant […] d’abord on concentre sur le mvp ». Le calendrier immédiat de la première rédaction est corrigé : aucun développement anime pendant le MVP.
 
 Besoin : suivre les animes en plus des mangas/manhwa/manhua sur Windows/Android. Import MAL anime, progression en épisodes et édition manuelle avec les mêmes garanties hors ligne et règles de synchronisation. Anime et manga adapté restent des œuvres distinctes ; aucun rapprochement automatique fondé sur le seul titre ni conversion épisodes/chapitres.
 
 Choix techniques proposés : ajouter ANIME au type unique, porter explicitement l’unité de progression dans les contrats et conserver séparément les formats source et les volumes. Migration, représentation des saisons/spéciaux, statuts internes et version des contrats restent à concevoir et vérifier. Aucune lecture vidéo, diffusion ou récupération d’épisodes n’est demandée par cette extension de suivi.
 
-Livraison actuelle : décision et backlog uniquement. SQLite, UI, importeurs et API ne prennent pas encore en charge les animes. Voir ANI-001 à ANI-004 ; ne pas requalifier les tests manga existants en preuves anime.
+Livraison actuelle : décision future et backlog différé uniquement. Priorité au MVP manga/manhwa/manhua : aucune migration ni aucun contrat anime requis maintenant, aucune tâche ANI bloquante. SQLite, UI, importeurs et API ne prennent pas encore en charge les animes. Voir ANI-001 à ANI-004 ; ne pas requalifier les tests manga existants en preuves anime.
