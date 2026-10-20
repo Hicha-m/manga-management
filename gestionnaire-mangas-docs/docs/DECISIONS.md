@@ -148,3 +148,13 @@ Date : 20 octobre 2026. Statut : accepté — confirmation utilisateur de conser
 Premier import : initialiser les nouvelles entrées avec MAX des progressions comparables du groupe, sans inventer de date historique. Import ultérieur : conserver les valeurs des entrées existantes ; présenter les différences et laisser l’utilisateur choisir les valeurs à appliquer. Une application explicitement confirmée devient une nouvelle modification datée au moment du choix, avec provenance de l’import, date source absente et trace dans l’historique borné. La date d’import ne devient jamais la date de modification historique de la source. Les nouvelles entrées restent ajoutables selon le mode d’import. Aucun écrasement automatique ni nouveau MAX pour les entrées déjà initialisées.
 
 L’utilisateur pourra fournir ses formats réels. Leur prise en charge sera définie après inspection du schéma, mapping et fixtures synthétiques représentatives ; aucun format supplémentaire ni parser n’est annoncé livré. Dates égales ou incohérentes restent à spécifier séparément. Suivi : IMP-001/002 et SYN-001.
+
+## ADR-024 — Extension du projet au suivi des animes
+
+Date : 20 octobre 2026. Statut : accepté — réponse utilisateur « oui pour étendre » à la question sur le fichier anime fourni.
+
+Besoin : suivre les animes en plus des mangas/manhwa/manhua sur Windows/Android. Import MAL anime, progression en épisodes et édition manuelle avec les mêmes garanties hors ligne et règles de synchronisation. Anime et manga adapté restent des œuvres distinctes ; aucun rapprochement automatique fondé sur le seul titre ni conversion épisodes/chapitres.
+
+Choix techniques proposés : ajouter ANIME au type unique, porter explicitement l’unité de progression dans les contrats et conserver séparément les formats source et les volumes. Migration, représentation des saisons/spéciaux, statuts internes et version des contrats restent à concevoir et vérifier. Aucune lecture vidéo, diffusion ou récupération d’épisodes n’est demandée par cette extension de suivi.
+
+Livraison actuelle : décision et backlog uniquement. SQLite, UI, importeurs et API ne prennent pas encore en charge les animes. Voir ANI-001 à ANI-004 ; ne pas requalifier les tests manga existants en preuves anime.

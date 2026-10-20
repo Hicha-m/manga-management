@@ -1,6 +1,6 @@
 # Gestionnaire de mangas
 
-Application Windows et Android de suivi de lectures, utilisable hors ligne.
+Application Windows et Android de suivi de lectures, utilisable hors ligne. Le périmètre inclut désormais aussi le suivi des animes ; cette extension est confirmée mais reste à implémenter (type anime, progression en épisodes et import dédié).
 
 La stack Flutter/Dart, SQLite locale, ASP.NET Core/C# et PostgreSQL est confirmée depuis le 20 octobre 2026. Le dépôt contient un premier client Flutter Windows/Android avec bibliothèque SQLite locale et une API ASP.NET Core minimale. Le compte, la synchronisation et les imports restent à développer.
 

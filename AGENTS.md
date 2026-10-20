@@ -1,6 +1,6 @@
 # Instructions du dépôt
 
-Projet : gestionnaire de mangas Windows/Android. Lire aussi les instructions métier dans [gestionnaire-mangas-docs/AGENTS.md](gestionnaire-mangas-docs/AGENTS.md) et le [backlog](gestionnaire-mangas-docs/TASKS.md) avant de modifier l’application.
+Projet : gestionnaire de mangas et animes Windows/Android. Lire aussi les instructions métier dans [gestionnaire-mangas-docs/AGENTS.md](gestionnaire-mangas-docs/AGENTS.md) et le [backlog](gestionnaire-mangas-docs/TASKS.md) avant de modifier l’application.
 
 ## Workflow Git obligatoire
 

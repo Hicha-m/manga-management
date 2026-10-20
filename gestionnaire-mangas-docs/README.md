@@ -22,7 +22,7 @@ Les mentions **Confirmé**, **Proposé** et **Ouvert** distinguent les demandes 
 - Offline-first : la bibliothèque et les modifications locales n'attendent pas le réseau.
 - Jusqu'à 10 000 œuvres dans une bibliothèque personnelle ; affichage et import non bloquants.
 - Un seul rôle produit : `USER`. Les identités de worker sont des comptes techniques, pas un rôle supplémentaire dans l'application.
-- R1 : chaque œuvre possède exactement un type parmi manga, manhwa, manhua et autre.
+- R1 : chaque œuvre possède exactement un type parmi manga, manhwa, manhua, anime et autre (extension anime confirmée le 20 octobre 2026, à implémenter).
 - R2 : maximum de progression à l'intégration initiale ; ensuite dernière modification, avec possibilité de diminuer la progression.
 - Infrastructure de production totale : 1 Go de RAM et 4 vCPU, pas 1 Go par service.
 - Catalogue progressif ; plusieurs sources ; conservation de la provenance et des données brutes nécessaires au retraitement.

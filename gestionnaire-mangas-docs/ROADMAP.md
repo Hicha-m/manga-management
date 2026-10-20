@@ -59,3 +59,7 @@ Sortie : benchmark reproductible, pas de score présenté comme probabilité non
 ## Hors périmètre initial
 
 Reader de scans, téléchargement de chapitres, commentaires publics, rôles superviseur/admin dans le produit, énorme import exhaustif obligatoire, copie permanente de toutes les covers, Kubernetes, entraînement de grand modèle, agent écrivant librement sans confirmation. Aucune de ces idées n'est nécessaire pour livrer le besoin établi.
+
+## Extension confirmée — Suivi des animes
+
+Le 20 octobre 2026, le périmètre est étendu aux animes (ADR-024). Prévoir modèle/migration, édition locale en épisodes, imports MAL anime et tests d’identité/unité ; appliquer ensuite les mêmes garanties de synchronisation. Suivi dans ANI-001 à ANI-004 ; aucune date de livraison ni lecture vidéo annoncée.

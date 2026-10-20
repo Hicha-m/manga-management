@@ -209,3 +209,16 @@ Confirmation Q10 — 20 octobre 2026 : MAX une seule fois par entrée, puis sour
 Décision import sans date — 20 octobre 2026 (ADR-023) : premier import des nouvelles entrées selon MAX comparable ; import ultérieur conservant l’existant, avec choix manuel des valeurs à appliquer. IMP-001/002 restent TODO ; formats utilisateur à recevoir avant définition des mappings et fixtures. Aucun parser ni test d’import livré. Contrôles : relecture du diff et `git diff --check`, sans test applicatif pour cette modification documentaire.
 
 Analyse des formats reçus — 20 octobre 2026 : sept échantillons privés examinés en lecture seule (CSV, TXT délimité, JSON Comick, XML MAL manga/anime, JSON GDPR AniList). Voir docs/IMPORT_FORMATS.md. IMP-001/002 restent TODO ; codes numériques et sémantique des dates à vérifier. Aucun import applicatif ni test de parser livré. Contrôles : parsing des structures avec Python standard, relecture et `git diff --check`. Les données privées et la modification utilisateur de `.gitignore` sont exclues du commit.
+
+## Extension anime — confirmée le 20 octobre 2026
+
+ADR-024 : périmètre utilisateur confirmé, fonctionnalités restant à développer.
+
+| ID / état | Travail concret | Dépendances | Acceptation |
+| --- | --- | --- | --- |
+| ANI-001 TODO | Définir type anime, unités et identités ; migration SQLite/contrats | LOC-001, BAS-005 | Migration préservant mangas et outbox ; IDs MAL anime/manga distincts ; épisodes jamais convertis en chapitres |
+| ANI-002 TODO | Ajout et édition locale anime, progression en épisodes | ANI-001, LOC-003/004 | Libellés adaptés, baisse et réouverture durables, hors ligne |
+| ANI-003 TODO | Parser MAL anime et preview d’import | ANI-001, IMP-001/002 | Fixtures synthétiques, my_watched_episodes distinct de series_episodes, dates absentes selon ADR-023 |
+| ANI-004 TODO | Contrôles unités/identité et convergence anime | ANI-002/003, SYN-007 | Anime et manga homonymes distincts ; retry, import initial, correction descendante et reprise vérifiés |
+
+Contrôles de cette décision documentaire : relecture du diff et `git diff --check`. Aucun test applicatif, migration ou build anime exécuté ; données privées et modification utilisateur de `.gitignore` exclues du commit.

@@ -49,3 +49,5 @@ Les prochaines versions devront mentionner les composants réellement développ�
 - Import d’une autre base sans dates : conservation de l’existant et application manuelle explicite confirmées (ADR-023). Formats réels à recevoir ; aucun parser supplémentaire livré.
 
 - Analyse structurelle de sept formats d’import fournis, documentée dans IMPORT_FORMATS ; distinction anime/manga et limites des dates identifiées. Aucun import applicatif livré.
+
+- Extension au suivi des animes confirmée (ADR-024) : progression en épisodes et import MAL anime prévus, identités séparées des mangas. Documentation/backlog uniquement ; support applicatif à développer.

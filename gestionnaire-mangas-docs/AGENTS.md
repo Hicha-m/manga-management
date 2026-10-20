@@ -2,7 +2,7 @@
 
 ## Portée
 
-Ce fichier s'applique à tout le dépôt. Le projet est un gestionnaire de mangas, manhwa et manhua, distinct des autres projets de son propriétaire. À la création de cette documentation, aucun code applicatif n'est implémenté.
+Ce fichier s'applique à tout le dépôt. Le projet est un gestionnaire de mangas, manhwa, manhua et animes, distinct des autres projets de son propriétaire. À la création de cette documentation, aucun code applicatif n'est implémenté.
 
 ## Ordre de lecture
 
@@ -28,7 +28,7 @@ Stack confirmée le 20 octobre 2026 : Flutter/Dart, SQLite locale, API ASP.NET C
 
 ## Invariants obligatoires
 
-1. Une œuvre = un type. Une langue ne suffit pas à déterminer ce type.
+1. Une œuvre = un type (animes inclus dans le périmètre depuis le 20 octobre 2026). Une langue ne suffit pas à déterminer ce type. Anime et adaptation manga sont des œuvres distinctes ; épisodes, chapitres et volumes ne sont jamais fusionnés en une progression unique sans convention explicite.
 2. MAX uniquement pendant l'initialisation d'une entrée. Ensuite, une modification plus récente peut réduire la progression.
 3. Une entrée utilisateur n'est pas une œuvre externe ; les IDs de fournisseurs ne sont pas les IDs canoniques.
 4. Aucune suppression de donnée privée lors d'un refresh catalogue ou d'un matching.

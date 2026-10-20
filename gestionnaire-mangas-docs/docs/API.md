@@ -228,3 +228,7 @@ GET `/capabilities` : versions supportées, limites batches/fichiers, connecteur
 ## Tests de contrat
 
 Valider JSON Schema/OpenAPI, decimals/NULLs, ordre de feed, erreurs, pagination, isolation, idempotence et lease expiré. Aucun test ne doit appeler un fournisseur réel à chaque commit. Smoke tests fournisseurs séparés, limités et déclenchés volontairement.
+
+## Évolution anime à spécifier — ADR-024
+
+Les exemples existants décrivent le contrat manga proposé. Avant prise en charge anime, versionner le type/unité de progression dans fiches, imports, opérations et historique ; distinguer IDs MAL anime/manga et refuser les unités incompatibles. Aucun endpoint ni contrat anime implémenté à ce stade.
