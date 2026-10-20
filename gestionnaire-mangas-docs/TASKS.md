@@ -159,3 +159,9 @@ Le worker lourd peut attendre, mais provenance/queue minimale nécessaires aux i
 Client Flutter 3.27.0 généré pour Windows/Android dans `apps/client`, API ASP.NET Core minimale dans `backend/src/Api`, SDK .NET 9.0.122 épinglé. BAS-002 reste en cours : builds Windows/Android, bibliothèque locale, worker et intégration DB non réalisés. L’accès aux SDK depuis cette session nécessite l’autorisation d’écriture des caches hors dépôt. Le diagnostic antérieur « outils absents » est supersédé : les deux SDK sont maintenant présents.
 
 Contrôles exécutés : `flutter analyze` sans problème ; `flutter test` : 1 test généré réussi ; `dotnet build backend/src/Api/Api.csproj` : réussi, 0 avertissement et 0 erreur. Aucun build Android/Windows ni test de persistance effectué.
+
+## Mise à niveau outillage du 20 octobre 2026
+
+Flutter 3.47.7 / Dart 3.13.5 vérifiés après `flutter upgrade`. Corrections SDK 36, Build Tools 28.0.3, licences Android et mesa-utils rapportées par l’utilisateur et documentées dans `docs/DEVELOPMENT_SETUP.md`. Le wrapper du projet reste à Gradle 8.3 avec AGP 8.1.0 ; migration coordonnée requise avant validation Java 21 / API 36. Aucun build APK/Windows ni nouveau test Flutter annoncé comme réussi à cette étape.
+
+Contrôle : `flutter doctor -v` exécuté avec succès, aucun problème détecté ; plateforme android-36, Build Tools sélectionnés 34.0.0, Java 21.0.3. `git diff --check` réussi.

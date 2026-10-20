@@ -12,7 +12,7 @@ Premier incrément : ajouter une œuvre, modifier sa progression de 30 à 20 et 
 
 ## Développement
 
-Versions initiales reproduisant l’outillage disponible : Flutter 3.27.0 / Dart 3.6.0 (`.flutter-version`), SDK .NET 9.0.122 (`global.json`). Leur mise à niveau et leur support devront être vérifiés avant livraison. PostgreSQL et SQLite ne sont pas encore intégrés.
+Outillage : Flutter 3.47.7 / Dart 3.13.5 après mise à niveau (`.flutter-version`), SDK .NET 9.0.122 (`global.json`). Leur mise à niveau et leur support devront être vérifiés avant livraison. PostgreSQL et SQLite ne sont pas encore intégrés.
 
 ```bash
 cd apps/client
@@ -33,4 +33,4 @@ dotnet build backend/src/Api/Api.csproj
 dotnet run --project backend/src/Api
 ```
 
-L’API expose seulement la route de démonstration `/` ; aucun compte ni aucune donnée privée. Le client est encore le compteur de démonstration généré. Aucun appareil Android n’est actuellement connecté dans le diagnostic fourni. Le projet Android généré utilise Gradle 8.3, incompatible avec Java 21 selon l’avertissement Flutter : sélectionner un JDK compatible avant son premier build. Windows doit être vérifié depuis Windows. Aucune publication n’est configurée.
+L’API expose seulement la route de démonstration `/` ; aucun compte ni aucune donnée privée. Le client est encore le compteur de démonstration généré. Aucun appareil Android n’est actuellement connecté dans le diagnostic fourni. Le projet Android contient encore Gradle 8.3 / AGP 8.1.0 : la migration coordonnée reste à effectuer pour Java 21 et API 36. Voir le [guide d’outillage et les corrections SDK](gestionnaire-mangas-docs/docs/DEVELOPMENT_SETUP.md). Windows doit être vérifié depuis Windows. Aucune publication n’est configurée.
