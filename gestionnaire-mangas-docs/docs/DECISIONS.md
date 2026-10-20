@@ -32,7 +32,7 @@ Statut : accepté — règle utilisateur. Exactement un type manga/manhwa/manhua
 
 ## ADR-006 — MAX initial, puis dernière modification R2
 
-Statut : accepté — règle utilisateur. Une correction descendante doit survivre. Conséquence : groupe d'initialisation distinct, journal de progression, anti-écho trackers. Dernière modification gagnante en concurrence confirmée le 20 octobre 2026 ; voir ADR-020 pour l’historique et les modalités proposées. Q10 reste à finaliser.
+Statut : accepté — règle utilisateur. Une correction descendante doit survivre. Conséquence : groupe d'initialisation distinct, journal de progression, anti-écho trackers. Dernière modification gagnante en concurrence confirmée le 20 octobre 2026 ; voir ADR-020 pour l’historique et les modalités proposées. Q10 : MAX unique par entrée et sources ultérieures selon date de modification confirmés ; modalités de clôture du groupe à spécifier.
 
 ## ADR-007 — Révisions strictes et ambiguïtés temporelles
 
@@ -125,10 +125,18 @@ Choix : après initialisation, dernière modification gagnante, y compris une ba
 
 Modalités proposées par l’agent, révisables : la proposition initiale de recours à l’ordre de réception est retirée à la suite de la précision utilisateur. La date de modification détermine le gagnant, jamais la date d’envoi ou de réception. Dates absentes, égales ou incohérentes : politique restant à définir, sans substitution par la réception. Proposition de rétention : 1 000 opérations par compte, toutes entrées confondues, limite configurable, consultation paginée. La fiabilité temporelle et les limites de taille doivent être spécifiées et testées. La limite d’historique ne purge jamais l’outbox en attente ni les garanties d’idempotence et de reprise. Voir SYNC.
 
-Limites : pas de preuve de chronologie réelle entre appareils déconnectés à horloges décalées ; poids réel non mesuré. Aucun changement applicatif ni test de sync livré par cette décision documentaire. SYN-001 reste en cours pour les modalités temporelles et la finalisation initiale Q10.
+Limites : pas de preuve de chronologie réelle entre appareils déconnectés à horloges décalées ; poids réel non mesuré. Aucun changement applicatif ni test de sync livré par cette décision documentaire. SYN-001 reste en cours pour les dates ambiguës et les modalités techniques de clôture du groupe initial ; le principe MAX unique de Q10 est confirmé.
 
 ## ADR-021 — Connexion par e-mail/mot de passe et Google
 
 Date : 20 octobre 2026. Statut : accepté — réponse utilisateur « les deux » aux deux méthodes proposées.
 
 Choix : proposer e-mail + mot de passe et connexion Google sur Windows/Android. Q05 est tranchée pour les méthodes ; validation e-mail, récupération, liaison/déliaison des identités et configuration Google restent à définir avant implémentation. Ne pas présumer qu’une adresse identique autorise une fusion automatique de comptes. Aucun parcours, credential Google ou test d’authentification livré par cette décision. Suivi : SYN-002.
+
+## ADR-022 — Initialisation unique et modifications manuelles
+
+Date : 20 octobre 2026. Statut : accepté — confirmation utilisateur « oui et on pourra aussi faire des manuels aussi ».
+
+Choix : MAX des progressions comparables une seule fois lors de l’initialisation de chaque entrée. Une source connectée ultérieurement n’ouvre pas de nouvelle initialisation pour une entrée existante : sa date de modification est comparée selon ADR-020. Les nouvelles entrées peuvent recevoir leur propre initialisation. L’ajout manuel et les corrections manuelles restent disponibles, même à la baisse et hors ligne ; chaque correction est une nouvelle modification datée, conservée dans l’historique borné. Reprendre une valeur historique crée également une nouvelle modification. Aucun privilège permanent de la source manuelle face à une modification ultérieure.
+
+Une correction pendant l’initialisation est conservée séparément puis rejouée après le baseline, comme prévu dans SYNC. Clôture technique du groupe et dates ambiguës restent à spécifier. L’ajout et la correction locaux existent ; import, sync et historique consultable restent à implémenter.

@@ -45,3 +45,4 @@ Les prochaines versions devront mentionner les composants réellement développ�
 - ADR-020 distingue ce besoin des propositions : 1 000 opérations par compte ; le recours initialement proposé à la réception serveur est retiré après précision utilisateur : seule la date de modification détermine le gagnant. Implémentation et mesure restent à réaliser.
 
 - Méthodes de connexion confirmées : e-mail/mot de passe et Google (ADR-021), implémentation à venir.
+- Initialisation MAX unique par entrée et modifications manuelles confirmées (ADR-022) ; intégrations ultérieures selon date de modification. Décision documentaire, synchronisation non implémentée.

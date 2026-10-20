@@ -60,7 +60,7 @@ Acceptation : valeur négative refusée ; valeur inconnue distincte de chapitre 
 
 Pendant la première intégration d'une entrée, retenir la plus grande progression comparable des sources importées. Une numérotation incompatible n'entre pas dans MAX.
 
-Acceptation : valeurs 30/50/42 → 50 à l'initialisation ; doublon de ligne n'ajoutant pas une œuvre ; trace des valeurs et du groupe d'initialisation. Les sources intégrées ultérieurement ne réinitialisent pas une entrée déjà active.
+Acceptation : valeurs 30/50/42 → 50 à l'initialisation ; doublon de ligne n'ajoutant pas une œuvre ; trace des valeurs et du groupe d'initialisation. Les sources intégrées ultérieurement ne réinitialisent pas une entrée déjà active. Confirmation du 20 octobre 2026 : MAX une seule fois par entrée, puis comparaison des dates de modification. Ajouts et corrections manuels toujours possibles ; une correction est une nouvelle modification datée, même à la baisse (ADR-022).
 
 ### REQ-022 — Modifications ultérieures — C
 

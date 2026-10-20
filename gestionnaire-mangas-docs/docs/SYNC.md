@@ -31,6 +31,8 @@ Historique paginé et filtrable par entrée. Reprendre une ancienne valeur crée
 
 ## Initialisation
 
+Décision utilisateur du 20 octobre 2026 (ADR-022) : MAX une seule fois par entrée ; une source ajoutée ensuite suit la date de modification, sans nouvelle agrégation MAX sur les entrées existantes. Les nouvelles entrées ont leur propre initialisation. Ajout manuel et corrections manuelles restent possibles hors ligne, y compris à la baisse. Chaque correction est une nouvelle modification datée soumise à la même règle, pas une priorité permanente sur les sources externes ; elle est conservée dans l’historique borné.
+
 Une entrée créée manuellement peut être initialisée immédiatement avec sa valeur saisie. Un import initial/connexion initiale crée un groupe explicite qui rassemble les observations comparables avant finalisation. Les entrées sont consultables pendant le matching.
 
 Après finalisation, `initialized_at` ne revient pas à NULL sur chaque sync. Un nouvel import propose un mode explicite : ajouter uniquement, intégration initiale des nouvelles entrées, ou mise à jour des entrées existantes. Pour une ancienne entrée sans timestamp externe fiable, preview et résolution évitent d'écraser une correction volontaire.
