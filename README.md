@@ -2,7 +2,7 @@
 
 Application Windows et Android de suivi de lectures, utilisable hors ligne. Priorité au MVP manga/manhwa/manhua. Le suivi des animes est une fonctionnalité future confirmée, hors MVP ; aucun travail anime ne doit retarder le MVP.
 
-La stack Flutter/Dart, SQLite locale, ASP.NET Core/C# et PostgreSQL est confirmée depuis le 20 octobre 2026. Le dépôt contient un premier client Flutter Windows/Android avec bibliothèque SQLite locale et une API ASP.NET Core minimale. Le compte, la synchronisation et les imports restent à développer.
+La stack Flutter/Dart, SQLite locale, ASP.NET Core/C# et PostgreSQL est confirmée depuis le 20 octobre 2026. Le dépôt contient un premier client Flutter Windows/Android avec bibliothèque SQLite locale et un premier socle serveur ASP.NET Core/PostgreSQL : migrations, comptes de développement et sessions par appareil. La connexion Flutter, la synchronisation et les imports restent à développer ; Google réel et l’e-mail de production ne sont pas encore validés.
 
 - [Documentation du projet](gestionnaire-mangas-docs/README.md)
 - [Backlog et état des travaux](gestionnaire-mangas-docs/TASKS.md)
@@ -12,7 +12,7 @@ Premier incrément : bibliothèque locale, ajout et fiche éditable, type et sta
 
 ## Développement
 
-Outillage : Flutter 3.47.7 / Dart 3.13.5 après mise à niveau (`.flutter-version`), SDK .NET 9.0.122 (`global.json`). Leur mise à niveau et leur support devront être vérifiés avant livraison. Le package Dart sqlite3 3.7.1 est intégré au client ; PostgreSQL reste à intégrer au serveur.
+Outillage : Flutter 3.47.7 / Dart 3.13.5 après mise à niveau (`.flutter-version`), SDK .NET 9.0.122 (`global.json`). Leur mise à niveau et leur support devront être vérifiés avant livraison. Le package Dart sqlite3 3.7.1 est intégré au client ; PostgreSQL 16 est intégré au socle d’identité serveur via Npgsql 9.0.5.
 
 ```bash
 cd apps/client
@@ -29,10 +29,11 @@ flutter run -d <identifiant_android>
 Depuis la racine :
 
 ```bash
-dotnet build backend/src/Api/Api.csproj
-dotnet run --project backend/src/Api
+dotnet restore backend/MangaManagement.sln --locked-mode
+dotnet build backend/MangaManagement.sln --no-restore
+# Configurer PostgreSQL et appliquer la migration selon backend/README.md avant lancement.
 ```
 
-L’API expose seulement la route de démonstration `/`. La bibliothèque lit et écrit SQLite sur l’appareil, sans dépendre de cette API. Chaque modification est enregistrée avec son opération locale dans la même transaction ; aucun envoi réseau n’est actif. Les données restent sur cet appareil.
+L’API expose désormais les health checks, les capacités, l’authentification et les appareils. Voir le [guide serveur](backend/README.md) pour PostgreSQL, les migrations, les limites et les tests ; le [contrat OpenAPI](contracts/openapi.json) décrit les routes livrées. La bibliothèque lit et écrit SQLite sur l’appareil, sans dépendre de cette API. Chaque modification est enregistrée avec son opération locale dans la même transaction ; aucun envoi réseau n’est actif. Les données restent sur cet appareil.
 
 Configuration Android : Gradle 9.3.1 / AGP 9.1.0 / Kotlin 2.4.0, selon le modèle de Flutter 3.47.7. Gradle reste limité à 1 Go et un worker même avec le plafond WSL augmenté à environ 8 Go. Voir le [guide d’outillage et les preuves datées](gestionnaire-mangas-docs/docs/DEVELOPMENT_SETUP.md). Les validations du nouveau parcours SQLite sont dans [LOCAL_LIBRARY](gestionnaire-mangas-docs/docs/LOCAL_LIBRARY.md) et [TASKS](gestionnaire-mangas-docs/TASKS.md). Aucune publication n’est configurée.

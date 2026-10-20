@@ -2,7 +2,7 @@
 
 ## Statut
 
-Spécification de travail ; aucun endpoint n'est annoncé comme implémenté. Les chemins ci-dessous appartiennent à notre API, pas aux fournisseurs. Ils seront traduits dans `contracts/openapi.yaml` avec schémas exécutables. Les endpoints futurs notes/listes/assistant ne sont pas obligatoires au MVP.
+Spécification cible, dont seule la tranche identité est implémentée : health checks, capabilities, register/login/refresh/logout, Google challenge/login, me et appareils (liste/révocation). Le contrat livré est `contracts/openapi.json` dans le dépôt parent ; les routes non présentes dans ce contrat restent futures. Préfixe /v1 pour les routes métier ; /health reste à la racine. Register e-mail est limité au développement ; Google réel n’est pas testé. Voir backend/README.md. Les chemins ci-dessous appartiennent à notre API, pas aux fournisseurs. Les endpoints futurs notes/listes/assistant ne sont pas obligatoires au MVP. Le premier schéma SET_PROGRESS est dans contracts/sync-push-v1.schema.json ; push/pull restent désactivés.
 
 ## Conventions
 
@@ -51,12 +51,12 @@ Les valeurs `*-example` illustrent des références, pas des UUID valides. Les f
 
 | Méthode / chemin | Entrée et sortie | Notes |
 | --- | --- | --- |
-| POST `/auth/register` | Identifiant/mot de passe si Q05 choisit auth email → compte/session | Validation email et politique exacte à décider |
+| POST `/auth/register` | E-mail/mot de passe/appareil → 202 générique (Development uniquement), puis login séparé | Validation email et politique exacte à décider |
 | POST `/auth/login` | Credentials → access token, refresh token, expires_in | Rate limit et erreurs non énumérantes |
 | POST `/auth/refresh` | refresh_token → paire renouvelée | Rotation et détection de réutilisation |
 | POST `/auth/logout` | session courante | Révocation |
 | GET `/me` | id, préférences, sync compatibility | Jamais password_hash |
-| POST `/devices` | nom, platform → device_id | Auth requis ; idempotent |
+| POST `/devices` | nom, platform → device_id | Futur : actuellement enregistré lors de login avec device_id client |
 | GET `/devices` | appareils propres | Pagination |
 | DELETE `/devices/{id}` | révocation appareil | Ne supprime pas bibliothèque |
 | POST `/account/exports` | format → job privé | Export complet |

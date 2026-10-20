@@ -158,3 +158,15 @@ Besoin : suivre les animes en plus des mangas/manhwa/manhua sur Windows/Android.
 Choix techniques proposés : ajouter ANIME au type unique, porter explicitement l’unité de progression dans les contrats et conserver séparément les formats source et les volumes. Migration, représentation des saisons/spéciaux, statuts internes et version des contrats restent à concevoir et vérifier. Aucune lecture vidéo, diffusion ou récupération d’épisodes n’est demandée par cette extension de suivi.
 
 Livraison actuelle : décision future et backlog différé uniquement. Priorité au MVP manga/manhwa/manhua : aucune migration ni aucun contrat anime requis maintenant, aucune tâche ANI bloquante. SQLite, UI, importeurs et API ne prennent pas encore en charge les animes. Voir ANI-001 à ANI-004 ; ne pas requalifier les tests manga existants en preuves anime.
+
+## ADR-025 — Premier socle d’identité PostgreSQL du MVP
+
+Date : 20 octobre 2026. Statut : choix d’implémentation par l’agent dans le cadre de la demande utilisateur de réaliser la prochaine étape ; aucune validation utilisateur spécifique des bibliothèques ou durées n’est prétendue.
+
+Choix : conserver .NET 9.0.122 ; Npgsql 9.0.5 avec SQL explicite, pool borné à 10 connexions et migrations embarquées versionnées/checksummées, sans ORM ni nouveau service. PostgreSQL 16 de développement/test épinglé par digest. PasswordHasher fourni par ASP.NET Core pour les mots de passe ; jetons d’application opaques 256 bits stockés seulement hashés, accès 15 minutes, refresh 30 jours glissants, session 90 jours maximum. Rotation sous verrou de session ; toute réutilisation d’un refresh consommé révoque la session. En cas de réponse perdue, le client peut devoir se reconnecter. Un appareil nouvellement reconnecté révoque sa précédente session pour ce compte.
+
+Google : Google.Apis.Auth 1.77.0 vérifie signature/issuer/audience/expiration ; le service ajoute e-mail vérifié et nonce serveur à usage unique de cinq minutes. Pas de fusion d’identités par e-mail. Configuration OAuth réelle et parcours Flutter restent à fournir/intégrer. Les tests utilisent une identité synthétique uniquement au niveau du vérificateur injecté dans le host de test ; aucun bypass de validation configurable en production.
+
+La confirmation/récupération e-mail n’étant pas livrée, inscription et login d’un e-mail non vérifié sont réservés à Development ; cette option fait échouer le démarrage hors Development. Aucun message externe envoyé, aucun déploiement. Startup valide les credentials et TLS PostgreSQL en production ; requêtes HTTPS exigées. Compte SQL de développement/migration distinct du futur runtime limité.
+
+Contrats : OpenAPI de la tranche réellement livrée, schéma JSON SET_PROGRESS et fixture synthétique. Push/pull et client Flutter non raccordés ; les questions de dates ambiguës ne sont pas tranchées artificiellement. Les animes restent différés après le MVP. Validation et limites consignées dans TASKS et backend/README.md.

@@ -97,3 +97,7 @@ Besoins de phase validés ; tests/analyses/build pertinents passés ; smoke test
 - Choix explicite de 80 → nouvelle modification à la date du choix, date source toujours absente, provenance et historique conservés.
 
 Scénarios attendus uniquement ; aucun test d’import exécuté à ce stade.
+
+## Socle serveur d’identité — vérifications disponibles
+
+`bash backend/tests/run-integration.sh` dans le dépôt parent lance PostgreSQL réel isolé, les tests HTTP/contrat, puis le processus Kestrel et la migration CLI. Les 20 tests couvrent les sessions, l’isolation A/B, la rotation concurrente et sa révocation, les expirations, lockout, nonce Google, absence d’auto-link, pagination, persistance sur nouveau host, payloads invalides et configuration de production. Les identités Google positives sont synthétiques et injectées uniquement dans le host de tests ; une vraie connexion fournisseur n’est pas annoncée testée. Aucun client Flutter, push/pull ou import n’est impliqué. Voir backend/README.md et TASKS pour commandes, preuves et limites.

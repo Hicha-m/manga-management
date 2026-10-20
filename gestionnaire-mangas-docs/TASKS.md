@@ -24,9 +24,9 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 | --- | --- | --- | --- |
 | BAS-001 IN_PROGRESS | Acter client/API/DB/worker et versions | Q01–Q04/Q15 | ADR avec choix, versions, raisons ; pas de validation inventée |
 | BAS-002 IN_PROGRESS | Initialiser dépôt et arborescence minimale | BAS-001 | Projets compilables, README commands réelles, secrets exclus |
-| BAS-003 TODO | Configuration exemple et validation startup | BAS-002 | Variables documentées ; startup refuse secret manquant en prod |
+| BAS-003 DONE | Configuration exemple et validation startup | BAS-002 | Variables documentées ; startup refuse secret manquant en prod |
 | BAS-004 TODO | CI format/analyse/build/tests | BAS-002 | Échec observable, jobs adaptés Windows/Android/.NET |
-| BAS-005 TODO | Contrats versionnés et conventions erreurs | BAS-002 | Schémas API/job/opération validés sur fixtures |
+| BAS-005 IN_PROGRESS | Contrats versionnés et conventions erreurs | BAS-002 | Schémas API/job/opération validés sur fixtures |
 | BAS-006 TODO | Fixture 10 000 entrées et corpus matching | Aucun | Seed/version/hash ; homonymes, alts, erreurs et progressions |
 | BAS-007 TODO | Prototype budget production 1 Go total | BAS-002/003 | API + DB + ordonnanceur sous charge, RSS/OOM/WAL consignés |
 
@@ -48,7 +48,7 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 | ID / état | Travail concret | Dépendances | Acceptation |
 | --- | --- | --- | --- |
 | SYN-001 IN_PROGRESS | Acter ordre/concurrence R2 et init | Q09/Q10 | Exemples et tests attendus validés ; timestamps ambigus explicites |
-| SYN-002 TODO | Auth et sessions/appareils | BAS-003, Q05 | Isolation, rotation/revocation, stockage tokens sécurisé |
+| SYN-002 IN_PROGRESS | Auth et sessions/appareils | BAS-003, Q05 | Isolation, rotation/revocation, stockage tokens sécurisé |
 | SYN-003 TODO | Schema library/history/operations/feed | SYN-001, BAS-005 | État + opération + événement atomiques |
 | SYN-004 TODO | Push idempotent par UUID/hash | SYN-002/003 | Retry même effet ; UUID autre payload refusé |
 | SYN-005 TODO | Change feed commit-ordered et pull | SYN-003 | Deux commits inversés ne provoquent aucune omission |
@@ -224,3 +224,16 @@ ADR-024 : fonctionnalité future confirmée, différée après le MVP. Les tâch
 Contrôles de cette décision documentaire : relecture du diff et `git diff --check`. Aucun test applicatif, migration ou build anime exécuté ; données privées et modification utilisateur de `.gitignore` exclues du commit.
 
 Priorité MVP précisée par l’utilisateur : les animes sont différés après le MVP. Les enums et besoins courants restent centrés manga ; les contrats anime sont des notes futures. Contrôles : relecture et `git diff --check` ; aucun changement applicatif ni test/build exécuté.
+
+## Socle serveur MVP — 20 octobre 2026
+
+Branche `feat/socle-serveur-mvp`, ADR-025. PostgreSQL 16 réel, accès Npgsql 9.0.5, migration SQL embarquée avec verrou et checksum. Les clients Flutter et leurs bases locales restent inchangés.
+
+- BAS-003 DONE : exemple de configuration, guide de lancement, validation des credentials au startup ; refus des e-mails non vérifiés et de PostgreSQL sans TLS vérifié hors Development. La configuration Compose est validée ; pas de déploiement de production.
+- BAS-005 IN_PROGRESS : OpenAPI de la tranche identité, JSON Schema SET_PROGRESS et fixture synthétique ; schémas d’import/job/CREATE/suppression/bootstrap restants. `sync_enabled=false`, aucun endpoint push/pull livré.
+- SYN-002 IN_PROGRESS : inscription/login e-mail en Development, sessions par appareil, renouvellement sous verrou, détection de réutilisation et révocation, me et liste paginée/révocation des appareils. Google côté serveur avec validation officielle et nonce, désactivé sans audiences configurées. Confirmation/récupération e-mail, liaison des identités, parcours Google réel et UI/stockage sécurisé Flutter restent à livrer.
+- BAS-001/002 restent IN_PROGRESS ; BAS-004 et SYN-003 restent TODO : pas de CI, schéma library/history/feed, moteur de sync ou worker livrés. Q03 est résolue pour cet accès SQL initial, les dates ambiguës de SYN-001 restent à définir.
+
+Preuves : 20 tests xUnit réussis sur PostgreSQL isolé (aucun ignoré), avec HTTP ASP.NET Core, isolation A/B, expiration/révocation, rotation concurrente, lockout, persistance sur nouveau host, pagination et contrats. Démarrage Kestrel réel : commande CLI --migrate réussie, /health/ready OK et /v1/me anonyme refusé. Build .NET et formatage vérifiés ; configuration Compose et `git diff --check` validés. Audit NuGet des dépendances directes/transitives : aucun package vulnérable signalé par les sources consultées.
+
+Limites : tests et démarrage exécutés sous Linux ; aucun nouveau contrôle Windows/Android, client inchangé. Google réel non testé : identités synthétiques injectées seulement dans le host de test ; vérificateur réel testé sur jeton malformé/configuration absente. Pas d’e-mail envoyé ni de base de production, purge planifiée, sauvegarde restaurée, charge/RAM ou convergence multi-appareils validées. Le budget de production 1 Go reste à mesurer. Guide reproductible : backend/README.md du dépôt parent. Les conteneurs et secrets de test sont jetables et hors Git.

@@ -53,3 +53,10 @@ Les prochaines versions devront mentionner les composants réellement développ�
 - Extension au suivi des animes confirmée (ADR-024) : progression en épisodes et import MAL anime prévus, identités séparées des mangas. Documentation/backlog uniquement ; support applicatif à développer.
 
 - Priorité corrigée sur demande utilisateur : animes différés après le MVP manga/manhwa/manhua ; aucune tâche anime ne bloque ni ne retarde le MVP.
+
+## 20 octobre 2026 — Socle serveur d’identité du MVP
+
+- Migration PostgreSQL versionnée, Npgsql, configuration validée au démarrage, health checks et guide de lancement local.
+- Comptes e-mail de développement, sessions opaques par appareil, rotation/révocation, liste paginée et isolation des comptes. Google côté serveur préparé avec nonce et validation de jeton ; recette Google réelle et client Flutter non livrés.
+- OpenAPI identité et premier schéma de progression versionné ; synchronisation explicitement désactivée.
+- 20 tests sur PostgreSQL réel et démarrage Kestrel vérifiés. Confirmation/récupération e-mail, liaison de comptes, sync et imports restent à développer. Aucun déploiement.

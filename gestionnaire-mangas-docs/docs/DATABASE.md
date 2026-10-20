@@ -182,3 +182,9 @@ Le schéma SQLite v1 réellement exécuté est dans `apps/client/lib/library/lib
 Fonctionnalité différée : les indications suivantes concernent uniquement une évolution après le MVP. Aucun ajout de type, unité, migration ou contrat anime n’est requis pour livrer le MVP manga.
 
 Le modèle conceptuel doit inclure ANIME et une unité de progression explicite ; le schéma réel SQLite v1 ne les supporte pas. Les identités externes incluent le média/espace source (un ID MAL anime n’est pas un ID MAL manga). Avant migration, définir épisode/chapitre/volume, préserver la progression manga en millièmes et l’outbox, puis tester migration et compatibilité des payloads versionnés. Les anciennes colonnes de progression ci-dessus ne constituent pas encore un contrat anime.
+
+## Premier socle PostgreSQL livré — ADR-025
+
+Migration embarquée `backend/src/Api/Persistence/Migrations/001_identity.sql` dans le dépôt parent : app_user, device, auth_session, auth_refresh_token, google_challenge et user_sync_state. Reçus de refresh consommés conservés pour détecter les réutilisations ; sessions révoquées consultées à chaque requête authentifiée. Les jetons restent hashés ; aucun contenu de bibliothèque serveur n’est encore stocké.
+
+Les clés et champs ci-dessus restent des cibles conceptuelles : le schéma réel utilise notamment device(user_id,id), auth_session.access_hash et une table séparée auth_refresh_token. L’identité appareil est isolée par compte. Le change feed, les projections library/history et les snapshots ne sont pas créés. Migrations explicites, transactionnelles et à checksum ; la base de tests est jetable. Voir backend/README.md pour commandes et limites.

@@ -6,7 +6,7 @@ Ne pas transformer les propositions ci-dessous en décisions validées. Les ques
 | --- | --- | --- | --- |
 | Q01 | Flutter Windows/Android | Flutter/Dart confirmé le 20 octobre 2026 ; version à épingler | Choix du framework clos ; version avant initialisation |
 | Q02 | API | ASP.NET Core/C# confirmé le 20 octobre 2026 ; version à épingler | Choix du framework clos ; version avant initialisation |
-| Q03 | DB serveur et accès SQL | PostgreSQL confirmé le 20 octobre 2026 ; accès SQL à choisir | Avant migrations |
+| Q03 | DB serveur et accès SQL | PostgreSQL confirmé ; Npgsql 9.0.5 et SQL paramétré retenus pour le socle serveur, ADR-025 | Avant migrations |
 | Q04 | SQLite client / état UI | SQLite confirmé ; prototype sqlite3 3.7.1 et StatefulWidget, voir ADR-019 | Avant persistance client |
 | Q05 | Authentification | E-mail + mot de passe et Google confirmés le 20 octobre 2026 (ADR-021) ; récupération et liaison des identités à définir | Avant sync distante |
 | Q06 | Chapitres fractionnaires/spéciaux | Prototype : millièmes entiers exacts et incrément 1 ; labels/scopes multiples différés, ADR-019 | Avant schéma progression |

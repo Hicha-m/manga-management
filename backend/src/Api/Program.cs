@@ -1,6 +1,147 @@
+using System.Text.Json;
+using System.Threading.RateLimiting;
+using MangaManagement.Contracts;
+using MangaManagement.Identity;
+using MangaManagement.Persistence;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.RateLimiting;
+using Npgsql;
+
 var builder = WebApplication.CreateBuilder(args);
+var (settings, source) = IdentitySettings.Load(builder.Configuration, builder.Environment.IsDevelopment());
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 32 * 1024);
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
+    options.SerializerOptions.UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow;
+});
+builder.Services.AddSingleton(settings);
+builder.Services.AddSingleton<NpgsqlDataSource>(_ => source);
+builder.Services.AddSingleton<Database>();
+builder.Services.AddSingleton<IdentityService>();
+builder.Services.AddSingleton<IGoogleIdentityVerifier, GoogleIdentityVerifier>();
+builder.Services.AddAuthentication(SessionAuthentication.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, SessionAuthentication>(SessionAuthentication.SchemeName, _ => { });
+builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("api", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 60,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    options.OnRejected = async (context, _) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        await ApiErrors.Write(context.HttpContext, 429, "RATE_LIMITED", "Réessaie dans une minute.");
+    };
+});
+
 var app = builder.Build();
+if (args.Contains("--migrate", StringComparer.Ordinal))
+{
+    await app.Services.GetRequiredService<Database>().Migrate();
+    Console.WriteLine("Database migrations applied.");
+    return;
+}
 
-app.MapGet("/", () => "Hello World!");
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Request-Id"] = context.TraceIdentifier;
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        if (!app.Environment.IsDevelopment() && !context.Request.IsHttps)
+        {
+            await ApiErrors.Write(context, 400, "HTTPS_REQUIRED", "HTTPS requis.");
+            return;
+        }
+        if (context.Request.ContentLength > 32 * 1024)
+            throw new ApiFailure(413, "PAYLOAD_TOO_LARGE", "Requête trop volumineuse.");
+        await next(context);
+        if (context.Response.StatusCode >= 400 && !context.Response.HasStarted)
+        {
+            var code = context.Response.StatusCode switch
+            {
+                404 => "NOT_FOUND",
+                405 => "METHOD_NOT_ALLOWED",
+                415 => "UNSUPPORTED_MEDIA_TYPE",
+                _ => "INVALID_REQUEST"
+            };
+            await ApiErrors.Write(context, context.Response.StatusCode, code, "Requête impossible.");
+        }
+    }
+    catch (ApiFailure error) { await ApiErrors.Write(context, error.Status, error.Code, error.Message); }
+    catch (BadHttpRequestException error)
+    {
+        await ApiErrors.Write(context, error.StatusCode, error.StatusCode == 413 ? "PAYLOAD_TOO_LARGE" : "INVALID_REQUEST", "Requête invalide.");
+    }
+    catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { }
+    catch (Exception error) when (error is NpgsqlException or TimeoutException or HttpRequestException)
+    {
+        // Do not log exception messages: they may contain SQL, credentials or external payloads.
+        app.Logger.LogWarning("Dependency failure ({Type}), request {RequestId}", error.GetType().Name, context.TraceIdentifier);
+        await ApiErrors.Write(context, 503, "TEMPORARILY_UNAVAILABLE", "Service temporairement indisponible.");
+    }
+    catch (Exception error)
+    {
+        app.Logger.LogError("Unhandled failure ({Type}), request {RequestId}", error.GetType().Name, context.TraceIdentifier);
+        await ApiErrors.Write(context, 500, "INTERNAL_ERROR", "Erreur interne.");
+    }
+});
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapGet("/health/live", () => Results.Ok(new { Status = "live" }));
+app.MapGet("/health/ready", async (Database db, CancellationToken ct) =>
+{
+    if (!await db.Ready(ct)) throw new ApiFailure(503, "DATABASE_NOT_MIGRATED", "Migration requise.");
+    return Results.Ok(new { Status = "ready" });
+});
+var api = app.MapGroup("/v1").RequireRateLimiting("api");
+api.MapGet("/capabilities", () => new
+{
+    ApiVersion = 1,
+    SyncEnabled = false,
+    SyncSchemaVersion = 1,
+    PasswordRegistrationEnabled = settings.AllowUnverifiedEmail,
+    GoogleEnabled = settings.GoogleClientIds.Length > 0,
+    AccessTokenSeconds = IdentitySettings.AccessMinutes * 60,
+    MaxRequestBytes = 32 * 1024,
+    DevicePageSize = 50
+});
+var auth = api.MapGroup("/auth");
+auth.MapPost("/register", async (PasswordInput input, IdentityService identity, CancellationToken ct) =>
+{
+    await identity.Register(input, ct);
+    return Results.Json(new { Message = "Demande prise en compte. Connecte-toi si le compte est disponible." }, statusCode: 202);
+});
+auth.MapPost("/login", async (PasswordInput input, IdentityService identity, CancellationToken ct) => await identity.Login(input, ct));
+auth.MapPost("/refresh", async (RefreshInput input, IdentityService identity, CancellationToken ct) => await identity.Refresh(input.RefreshToken, ct));
+auth.MapPost("/google/challenge", async (IdentityService identity, CancellationToken ct) => await identity.GoogleChallenge(ct));
+auth.MapPost("/google", async (GoogleInput input, IdentityService identity, CancellationToken ct) => await identity.GoogleLogin(input, ct));
+auth.MapPost("/logout", async (HttpContext context, IdentityService identity, CancellationToken ct) =>
+{
+    await identity.Logout(SessionAuthentication.Current(context.User), ct);
+    return Results.NoContent();
+}).RequireAuthorization();
+api.MapGet("/me", (HttpContext context) =>
+{
+    var session = SessionAuthentication.Current(context.User);
+    return new { Id = session.UserId, session.DeviceId, session.SessionId };
+}).RequireAuthorization();
+api.MapGet("/devices", async (Guid? after, HttpContext context, IdentityService identity, CancellationToken ct) =>
+    await identity.Devices(SessionAuthentication.Current(context.User), after, ct)).RequireAuthorization();
+api.MapDelete("/devices/{id:guid}", async (Guid id, HttpContext context, IdentityService identity, CancellationToken ct) =>
+{
+    await identity.RevokeDevice(SessionAuthentication.Current(context.User), id, ct);
+    return Results.NoContent();
+}).RequireAuthorization();
 
-app.Run();
+await app.RunAsync();
+
+public partial class Program;

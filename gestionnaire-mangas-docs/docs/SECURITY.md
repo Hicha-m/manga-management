@@ -63,3 +63,9 @@ DB privée, compte applicatif limité, credentials distincts migrations/backup/w
 ## Validation minimum
 
 Tests compte A/B sur toutes ressources privées, worker vs USER, input dépassant limites, injection dans CSV/HTML/SQL/LLM, URL SSRF, lease ancien, token révoqué, export sans secret et suppression entraînant invalidation vecteurs. Aucun avertissement générique ne remplace ces contrôles concrets.
+
+## Périmètre livré du socle serveur
+
+ADR-025 : PasswordHasher ASP.NET Core, jetons opaques aléatoires et hashés en base, rotation à usage unique du refresh, révocation immédiate de session/appareil. L’inscription e-mail sans confirmation est uniquement de développement, refusée en production ; confirmation/récupération restent à livrer. Google utilise la validation officielle des ID tokens et un nonce serveur à usage unique ; aucun auto-link par adresse. La liaison et le parcours natif Flutter restent à implémenter, aucune recette Google réelle effectuée.
+
+Le serveur exige HTTPS et PostgreSQL TLS vérifié hors Development. Aucune publication effectuée ; compte SQL runtime limité, reverse proxy/TLS, purge des sessions, récupération e-mail et audit d’exposition restent à préparer. La limite API actuelle (60/min/IP/instance) est un premier garde-fou, pas une preuve de résistance sous charge.

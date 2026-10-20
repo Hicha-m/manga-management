@@ -2,7 +2,7 @@
 
 ## Statut et principes
 
-Les contraintes produit et la stack Flutter + SQLite + ASP.NET Core + PostgreSQL sont confirmées par l’utilisateur (20 octobre 2026, ADR-002). Les versions exactes et bibliothèques de Q03–Q04 restent à choisir et vérifier avant compilation. Le choix du worker reste ouvert (Q15).
+Les contraintes produit et la stack Flutter + SQLite + ASP.NET Core + PostgreSQL sont confirmées par l’utilisateur (20 octobre 2026, ADR-002). Le premier serveur utilise Npgsql 9.0.5 et SQL paramétré explicite (ADR-025) ; le client SQLite est décrit dans ADR-019. Les contrats de synchronisation restent partiels et leur moteur n’est pas encore livré. Le choix du worker reste ouvert (Q15).
 
 Architecture à trois responsabilités : présentation locale, application/métier via API, stockage. Le worker est un exécuteur des jobs de la couche application, pas une quatrième autorité métier. Le client possède une copie locale utile ; le serveur est l'autorité de convergence inter-appareils et des données partagées.
 
