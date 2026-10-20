@@ -171,3 +171,13 @@ Contrôle : `flutter doctor -v` exécuté avec succès, aucun problème détect�
 Branche `fix/compatibilite-android` : modèle Flutter 3.47.7 repris en Kotlin DSL, Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0 et bytecode Java/Kotlin 17 avec JDK 21. Heap Gradle 1024 Mo, metaspace 512 Mo, un worker, daemon persistant désactivé pour le WSL 4 Go sans swap. Premier essai avec le plafond initial de 4 Go : daemon disparu, cause mémoire plausible mais non prouvée. Tentatives interrompues lors des reprises de session non comptées comme réussies.
 
 Preuves : analyse Flutter sans problème, 1 test généré réussi ; build APK debug réussi en 247,7 s avec les limites finales. APK local `apps/client/build/app/outputs/flutter-apk/app-debug.apk`, non versionné. Build Tools 36.0.0 installés par le build. `git diff --check` réussi. BAS-002 reste en cours : Windows et exécution sur appareil, intégration DB et worker non vérifiés/livrés. SQLite et le parcours 30 → 20 restent à implémenter.
+
+## Recette du socle sur cibles réelles — 20 octobre 2026
+
+Branche `chore/verification-cibles`. RAM WSL vérifiée : 7,8 Gio au total, environ 5,7 Gio disponibles au début du contrôle, sans swap. Limites Gradle conservées à 1 Go et un worker.
+
+- Android : Samsung SM-N986B autorisé dans ADB Windows (utilisation confirmée par l’utilisateur), APK debug installé avec succès ; lancement MainActivity `Status: ok` ; compteur observé à 0 puis 1 après appui sur Increment. Pas d’appareil visible dans ADB WSL ; aucun transfert USB vers WSL effectué.
+- Windows : SDK Windows aligné sur Flutter 3.47.7 / Dart 3.13.5 ; Visual Studio Build Tools 2022 17.14.16 et SDK Windows 10.0.26100.0 détectés. Build debug Windows réussi en 75,9 s dans une copie temporaire locale. Avertissement MSB8029 sur le dossier temporaire consigné dans le guide d’outillage.
+- Périmètre : recette du compteur généré et compilation des cibles ; bibliothèque SQLite, synchronisation, CI, worker et distribution release restent à réaliser. BAS-002 reste en cours selon ses critères complets. Aucun résultat de test métier ajouté artificiellement.
+
+Contrôle de lancement Windows : fenêtre `manga_management` présente, application répondante après 5 s, fermeture normale avec code 0. Contrôle documentaire : `git diff --check` réussi.

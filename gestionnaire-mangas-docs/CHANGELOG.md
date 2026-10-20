@@ -23,7 +23,9 @@ Documentation uniquement. Aucun logiciel, connecteur actif ou environnement de p
 
 - Client Flutter Windows/Android et API ASP.NET Core minimale initialisés.
 - Configuration Android migrée vers le modèle Flutter 3.47.7 (Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0), avec limites mémoire adaptées au WSL de développement.
-- Analyse Flutter, test du compteur et build APK debug vérifiés. Bibliothèque, SQLite, sync et distribution de production non livrées.
+- Analyse Flutter, test du compteur et build APK debug vérifiés.
+- APK installé et compteur 0 → 1 vérifié sur téléphone Samsung SM-N986B ; build debug et démarrage Windows vérifiés avec Flutter 3.47.7.
+- Plafond WSL d’environ 8 Go vérifié ; limites mémoire Gradle conservées. Bibliothèque, SQLite, sync et distribution de production non livrées.
 
 ## À venir
 
