@@ -47,3 +47,5 @@ Les prochaines versions devront mentionner les composants réellement développ�
 - Méthodes de connexion confirmées : e-mail/mot de passe et Google (ADR-021), implémentation à venir.
 - Initialisation MAX unique par entrée et modifications manuelles confirmées (ADR-022) ; intégrations ultérieures selon date de modification. Décision documentaire, synchronisation non implémentée.
 - Import d’une autre base sans dates : conservation de l’existant et application manuelle explicite confirmées (ADR-023). Formats réels à recevoir ; aucun parser supplémentaire livré.
+
+- Analyse structurelle de sept formats d’import fournis, documentée dans IMPORT_FORMATS ; distinction anime/manga et limites des dates identifiées. Aucun import applicatif livré.
