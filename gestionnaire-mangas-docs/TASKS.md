@@ -165,3 +165,9 @@ Contrôles exécutés : `flutter analyze` sans problème ; `flutter test` : 1 te
 Flutter 3.47.7 / Dart 3.13.5 vérifiés après `flutter upgrade`. Corrections SDK 36, Build Tools 28.0.3, licences Android et mesa-utils rapportées par l’utilisateur et documentées dans `docs/DEVELOPMENT_SETUP.md`. Le wrapper du projet reste à Gradle 8.3 avec AGP 8.1.0 ; migration coordonnée requise avant validation Java 21 / API 36. Aucun build APK/Windows ni nouveau test Flutter annoncé comme réussi à cette étape.
 
 Contrôle : `flutter doctor -v` exécuté avec succès, aucun problème détecté ; plateforme android-36, Build Tools sélectionnés 34.0.0, Java 21.0.3. `git diff --check` réussi.
+
+## Migration Android vérifiée le 20 octobre 2026
+
+Branche `fix/compatibilite-android` : modèle Flutter 3.47.7 repris en Kotlin DSL, Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0 et bytecode Java/Kotlin 17 avec JDK 21. Heap Gradle 1024 Mo, metaspace 512 Mo, un worker, daemon persistant désactivé pour le WSL 4 Go sans swap. Premier essai avec le plafond initial de 4 Go : daemon disparu, cause mémoire plausible mais non prouvée. Tentatives interrompues lors des reprises de session non comptées comme réussies.
+
+Preuves : analyse Flutter sans problème, 1 test généré réussi ; build APK debug réussi en 247,7 s avec les limites finales. APK local `apps/client/build/app/outputs/flutter-apk/app-debug.apk`, non versionné. Build Tools 36.0.0 installés par le build. `git diff --check` réussi. BAS-002 reste en cours : Windows et exécution sur appareil, intégration DB et worker non vérifiés/livrés. SQLite et le parcours 30 → 20 restent à implémenter.

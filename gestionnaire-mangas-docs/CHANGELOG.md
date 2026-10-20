@@ -19,6 +19,12 @@ Toutes les entrées décrivent une livraison réelle. Les versions documentaires
 
 Documentation uniquement. Aucun logiciel, connecteur actif ou environnement de production n'est annoncé comme livré.
 
+## 20 octobre 2026 — Socle de développement
+
+- Client Flutter Windows/Android et API ASP.NET Core minimale initialisés.
+- Configuration Android migrée vers le modèle Flutter 3.47.7 (Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0), avec limites mémoire adaptées au WSL de développement.
+- Analyse Flutter, test du compteur et build APK debug vérifiés. Bibliothèque, SQLite, sync et distribution de production non livrées.
+
 ## À venir
 
 Les prochaines versions devront mentionner les composants réellement développés, migrations, ruptures de contrat et procédures d'upgrade si nécessaires.

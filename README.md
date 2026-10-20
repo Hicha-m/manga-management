@@ -33,4 +33,4 @@ dotnet build backend/src/Api/Api.csproj
 dotnet run --project backend/src/Api
 ```
 
-L’API expose seulement la route de démonstration `/` ; aucun compte ni aucune donnée privée. Le client est encore le compteur de démonstration généré. Aucun appareil Android n’est actuellement connecté dans le diagnostic fourni. Le projet Android contient encore Gradle 8.3 / AGP 8.1.0 : la migration coordonnée reste à effectuer pour Java 21 et API 36. Voir le [guide d’outillage et les corrections SDK](gestionnaire-mangas-docs/docs/DEVELOPMENT_SETUP.md). Windows doit être vérifié depuis Windows. Aucune publication n’est configurée.
+L’API expose seulement la route de démonstration `/` ; aucun compte ni aucune donnée privée. Le client est encore le compteur de démonstration généré. Aucun appareil Android n’est actuellement connecté dans le diagnostic fourni. Le projet Android utilise maintenant Gradle 9.3.1 / AGP 9.1.0 / Kotlin 2.4.0, selon le modèle de Flutter 3.47.7. Voir le [guide d’outillage et les corrections SDK](gestionnaire-mangas-docs/docs/DEVELOPMENT_SETUP.md). Windows doit être vérifié depuis Windows. Aucune publication n’est configurée.
