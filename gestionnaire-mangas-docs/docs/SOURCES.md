@@ -4,7 +4,7 @@
 
 Discussion utilisateur fournie dans cette conversation : refresh manuel, notes globales/spécifiques, classement personnalisable, provenance RAW/processed/selected, hashes, seed/reproductibilité et worker portable autonome. Contexte antérieur retrouvé : Windows/Android, offline-first, 10 000 œuvres, rôle USER unique, R1/type unique, R2/MAX initial puis dernière modification, production 1 Go RAM/4 vCPU.
 
-La stack Flutter/ASP.NET Core/PostgreSQL est une proposition antérieure de l'assistant ; validation explicite non retrouvée. Aucune information des projets de candidatures/OBD/navigateur n'est importée comme décision de ce projet.
+La stack Flutter/SQLite/ASP.NET Core/PostgreSQL a été explicitement confirmée par l’utilisateur le 20 octobre 2026 dans cette conversation (« je confirme »). Les versions et bibliothèques ne sont pas encore arrêtées. Aucune information des projets de candidatures/OBD/navigateur n'est importée comme décision de ce projet.
 
 ## Références techniques consultées le 7 octobre 2026
 

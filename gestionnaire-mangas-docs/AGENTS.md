@@ -39,6 +39,16 @@ Base de travail proposée : Flutter/Dart, SQLite locale, API ASP.NET Core/C#, Po
 9. Hors ligne, modification + outbox atomiques. Pas de succès UI avant persistance locale.
 10. Les secrets, réponses d'authentification et données privées inutiles n'appartiennent pas au RAW partagé.
 
+## Workflow Git obligatoire
+
+- Avant toute modification, lire `git status`, la branche courante et le diff existant. Préserver les changements de l’utilisateur ; ne jamais les inclure dans un commit sans attribution certaine ou accord.
+- Travailler sur une branche courte par tâche cohérente : `feat/...`, `fix/...`, `docs/...` ou `chore/...`. Créer la branche depuis la branche de référence réelle (`main` ou `master`) ou une base explicitement choisie ; ne pas renommer la branche principale automatiquement. Ne pas développer directement sur la branche principale.
+- Avant de changer de branche, vérifier les changements en cours. Ne pas employer automatiquement stash, reset, clean ou checkout pour les effacer. Une branche créée depuis l’état courant peut conserver les modifications autorisées liées à la tâche.
+- Faire des commits locaux au fil des incréments cohérents et vérifiés, sans attendre une demande supplémentaire. Utiliser un message explicite, par exemple `docs: confirmer la stack et définir le workflow Git`.
+- Avant chaque commit, exécuter les contrôles pertinents, inspecter le diff et indexer explicitement les fichiers concernés ; éviter `git add .`. Vérifier le diff indexé et `git diff --check`. Ne jamais committer de secrets, bases privées, caches, dépendances générées ou artefacts de build.
+- Après le commit, contrôler `git status` et communiquer la branche, le hash du commit, les contrôles exécutés et les limites restantes. Ne pas déclarer une vérification non exécutée comme réussie.
+- Les commits locaux et la création de branches sont autorisés par ce workflow. Push, publication, fusion et déploiement nécessitent une demande correspondante de l’utilisateur ; ne pas faire de push forcé, réécrire un historique partagé ni supprimer une branche distante sans autorisation explicite.
+
 ## Travail quotidien
 
 Prendre une tâche claire, relire ses dépendances, puis implémenter un incrément testable. Réutiliser composants, codecs et schémas existants. Les noms doivent rester identiques dans code, documentation et contrats. Ne pas générer des dizaines de couches vides pour suivre un dessin d'architecture.

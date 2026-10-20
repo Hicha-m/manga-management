@@ -4,10 +4,10 @@ Ne pas transformer les propositions ci-dessous en décisions validées. Les ques
 
 | ID | Sujet | Proposition de travail | Quand trancher |
 | --- | --- | --- | --- |
-| Q01 | Flutter Windows/Android | Conserver Flutter/Dart cité précédemment | Avant initialisation client |
-| Q02 | API | Conserver ASP.NET Core/C# précédemment proposé | Avant initialisation backend |
-| Q03 | DB serveur et accès SQL | PostgreSQL ; accès typé léger, ORM précis à choisir | Avant migrations |
-| Q04 | SQLite client / état UI | SQLite et repository local ; wrapper/gestion d'état après petit prototype | Avant persistance client |
+| Q01 | Flutter Windows/Android | Flutter/Dart confirmé le 20 octobre 2026 ; version à épingler | Choix du framework clos ; version avant initialisation |
+| Q02 | API | ASP.NET Core/C# confirmé le 20 octobre 2026 ; version à épingler | Choix du framework clos ; version avant initialisation |
+| Q03 | DB serveur et accès SQL | PostgreSQL confirmé le 20 octobre 2026 ; accès SQL à choisir | Avant migrations |
+| Q04 | SQLite client / état UI | SQLite confirmé le 20 octobre 2026 ; wrapper/gestion d’état après petit prototype | Avant persistance client |
 | Q05 | Authentification | Compte utilisateur, access/refresh tokens ; méthode d'inscription et récupération à choisir | Avant sync distante |
 | Q06 | Chapitres fractionnaires/spéciaux | Décimal exact + label + scope ; incrément standard 1 configurable plus tard | Avant schéma progression |
 | Q07 | Premier tracker | Choisir selon API/auth/droits et bibliothèque réelle ; pas selon popularité supposée | Avant premier connecteur |

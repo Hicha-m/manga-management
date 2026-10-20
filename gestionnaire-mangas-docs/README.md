@@ -1,6 +1,6 @@
 # Gestionnaire de mangas, manhwa et manhua
 
-Version documentaire : 0.1.0 — 7 octobre 2026.
+Version documentaire : 0.1.0 — initialisée le 7 octobre 2026, stack confirmée le 20 octobre 2026.
 
 ## Objectif
 
@@ -35,10 +35,10 @@ Voir [REQUIREMENTS](docs/REQUIREMENTS.md), [DOMAIN](docs/DOMAIN.md) et [OPEN_QUE
 
 | Partie | Proposition conservée de la discussion | Statut |
 | --- | --- | --- |
-| Client | Flutter / Dart pour Windows et Android | Proposé ; validation explicite non retrouvée |
-| Données locales | SQLite ; couche d'accès typée à sélectionner | Proposé |
-| API | ASP.NET Core / C# | Proposé ; ne pas remplacer par Django au motif qu'un autre projet l'utilise |
-| Données serveur | PostgreSQL | Base de travail proposée |
+| Client | Flutter / Dart pour Windows et Android | Confirmé par l’utilisateur le 20 octobre 2026 |
+| Données locales | SQLite ; couche d'accès typée à sélectionner | SQLite confirmé le 20 octobre 2026 ; bibliothèque à choisir |
+| API | ASP.NET Core / C# | Confirmé par l’utilisateur le 20 octobre 2026 |
+| Données serveur | PostgreSQL | Confirmé par l’utilisateur le 20 octobre 2026 |
 | Jobs | Tables PostgreSQL et ordonnanceur léger | Proposé pour le budget mémoire |
 | Worker | Programme autonome, protocole HTTP ; implémentation .NET proposée | Langage et distribution à confirmer |
 | Traitements IA futurs | Modules ou processus spécialisés séparés | Différé |
@@ -146,6 +146,6 @@ Les noms ci-dessous sont une convention proposée, pas un parser existant : `API
 
 ## Comment utiliser ce dossier avec Codex
 
-Demander d'abord la lecture de `AGENTS.md`, `README.md`, `TASKS.md` et des documents du sous-système concerné. Choisir une tâche dont les dépendances sont satisfaites ; implémenter, vérifier puis mettre son état à jour. Les fonctionnalités futures n'impliquent pas leur développement anticipé. Les points de stack bloquant l'initialisation sont dans `OPEN_QUESTIONS.md`.
+Demander d'abord la lecture de `AGENTS.md`, `README.md`, `TASKS.md` et des documents du sous-système concerné. Choisir une tâche dont les dépendances sont satisfaites ; implémenter, vérifier puis mettre son état à jour. Les fonctionnalités futures n'impliquent pas leur développement anticipé. La stack est confirmée ; les versions et bibliothèques restent à sélectionner avant de rendre les projets compilables. Voir `OPEN_QUESTIONS.md`.
 
 Le dossier peut être copié à la racine d'un dépôt GitHub. L'état doit ensuite refléter le code réel ; cette version initiale ne prétend pas qu'une fonctionnalité est déjà implémentée.

@@ -6,8 +6,7 @@ Lire `AGENTS.md` puis prendre une tâche dans `TASKS.md`. Une tâche doit avoir 
 
 ## Git et revue
 
-Convention proposée : branche courte depuis `main`, noms `feat/...`, `fix/...`, `docs/...` ou `chore/...`. Commits explicites ; les préfixes conventionnels sont utiles sans devenir une obligation bureaucratique. Ne pas committer des secrets, fichiers de configuration réelle, base locale, dumps privés, modèles volumineux ou covers téléchargées.
-
+Workflow obligatoire : appliquer la section « Workflow Git obligatoire » de `AGENTS.md`. Utiliser une branche courte par tâche depuis la base réelle (`main` ou `master`), faire des commits locaux cohérents après vérification et inspecter les fichiers indexés. La création de branches et les commits locaux sont autorisés ; les publications et fusions demandent une instruction correspondante. Ne pas inclure les changements d’un autre auteur sans accord.
 Une PR décrit le problème, le comportement final, les tests réalisés et les limites. Pour une sync/migration/matching, préciser idempotence, compatibilité et impacts sur les données. Conserver des PR assez petites pour que leur comportement soit vérifiable.
 
 ## Conventions de code

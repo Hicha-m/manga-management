@@ -6,6 +6,12 @@ Documentation initiale produite. Aucun développement applicatif commencé. Stat
 
 Le prochain incrément recommandé est le choix du socle et une tranche verticale locale : afficher une entrée → modifier une progression → persister → redémarrer. Le test de concurrence sync doit arriver avant d'intégrer plusieurs trackers.
 
+## Mise à jour du 20 octobre 2026
+
+Stack Flutter/SQLite/ASP.NET Core/PostgreSQL validée par l’utilisateur ; ADR-002 mise à jour. BAS-001 reste partielle : versions, bibliothèques et choix du worker à établir. Aucun projet applicatif créé ni compilé.
+
+Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` échoue avec une erreur `bash\r`, la commande pointant vers un SDK Windows monté. Les compilations Windows et Android ne sont donc pas vérifiées. Prochaine étape : disposer des SDK utilisables, épingler les versions puis initialiser les projets. Le worker peut être traité séparément du premier incrément local.
+
 ## Réalisé
 
 - [x] DOC-001 — Créer les sept fichiers racine et les documents métier/techniques détaillés.
@@ -16,7 +22,7 @@ Le prochain incrément recommandé est le choix du socle et une tranche vertical
 
 | ID / état | Travail concret | Dépendances | Acceptation |
 | --- | --- | --- | --- |
-| BAS-001 BLOCKED_DECISION | Acter client/API/DB/worker et versions | Q01–Q04/Q15 | ADR avec choix, versions, raisons ; pas de validation inventée |
+| BAS-001 IN_PROGRESS | Acter client/API/DB/worker et versions | Q01–Q04/Q15 | ADR avec choix, versions, raisons ; pas de validation inventée |
 | BAS-002 TODO | Initialiser dépôt et arborescence minimale | BAS-001 | Projets compilables, README commands réelles, secrets exclus |
 | BAS-003 TODO | Configuration exemple et validation startup | BAS-002 | Variables documentées ; startup refuse secret manquant en prod |
 | BAS-004 TODO | CI format/analyse/build/tests | BAS-002 | Échec observable, jobs adaptés Windows/Android/.NET |

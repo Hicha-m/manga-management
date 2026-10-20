@@ -8,7 +8,15 @@ Statut : accepté — besoin utilisateur. Même compte PC/téléphone, consultat
 
 ## ADR-002 — Stack Flutter / ASP.NET Core / PostgreSQL
 
-Statut : proposé depuis la discussion antérieure. Flutter partage UI/logique entre plateformes ; API C# précédemment proposée ; PostgreSQL sert données relationnelles et queue. Conséquence : versions/libs à valider, prototype RAM obligatoire. Alternatives non retenues définitivement : native séparée, autre backend, autre stratégie locale. Décision Q01–Q04 avant scaffolding ; aucun transfert de Django du projet candidatures.
+Date : 20 octobre 2026.
+
+Statut : accepté — validation utilisateur dans cette conversation (« je confirme »), en réponse à la proposition Flutter Windows/Android, SQLite locale, API ASP.NET Core et PostgreSQL serveur.
+
+Choix : Flutter/Dart pour le client, SQLite pour la persistance locale, ASP.NET Core/C# pour l’API et PostgreSQL pour la base serveur. Flutter partage l’UI et la logique entre Windows et Android ; SQLite permet la bibliothèque hors ligne.
+
+Conséquences : versions exactes, accès SQL et gestion d’état restent à sélectionner et à vérifier ; le budget production de 1 Go reste à mesurer. Cette validation ne tranche pas le langage ni la distribution du worker (Q15), l’authentification ou les règles de concurrence.
+
+Suivi : BAS-001 puis BAS-002 ; premier incrément local : ajout → progression 30 → correction 20 → redémarrage → progression 20. Aucun code applicatif ni build n’est encore livré.
 
 ## ADR-003 — Monolithe modulaire et queue PostgreSQL
 
