@@ -15,7 +15,7 @@ Un besoin utilisateur confirmé prime sur une proposition technique. Ne jamais p
 
 ## Stack
 
-Base de travail proposée : Flutter/Dart, SQLite locale, API ASP.NET Core/C#, PostgreSQL et worker autonome. La validation finale et les versions restent à établir. Ne pas importer Django/React d'un autre projet. Respecter le choix acté dans une ADR avant d'ajouter un framework.
+Stack confirmée le 20 octobre 2026 : Flutter/Dart, SQLite locale, API ASP.NET Core/C# et PostgreSQL. Le worker et les bibliothèques restent à préciser. Ne pas importer Django/React d'un autre projet. Respecter le choix acté dans une ADR avant d'ajouter un framework.
 
 ## Architecture à préserver
 

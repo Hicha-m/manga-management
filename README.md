@@ -2,10 +2,35 @@
 
 Application Windows et Android de suivi de lectures, utilisable hors ligne.
 
-La stack Flutter/Dart, SQLite locale, ASP.NET Core/C# et PostgreSQL est confirmée depuis le 20 octobre 2026. Le dépôt contient actuellement la documentation ; aucun code applicatif n’est encore implémenté.
+La stack Flutter/Dart, SQLite locale, ASP.NET Core/C# et PostgreSQL est confirmée depuis le 20 octobre 2026. Le dépôt contient la documentation, un client Flutter Windows/Android généré et une API ASP.NET Core minimale. La bibliothèque et la persistance ne sont pas encore implémentées.
 
 - [Documentation du projet](gestionnaire-mangas-docs/README.md)
 - [Backlog et état des travaux](gestionnaire-mangas-docs/TASKS.md)
 - [Décisions techniques](gestionnaire-mangas-docs/docs/DECISIONS.md)
 
 Premier incrément : ajouter une œuvre, modifier sa progression de 30 à 20 et retrouver 20 après redémarrage, hors ligne.
+
+## Développement
+
+Versions initiales reproduisant l’outillage disponible : Flutter 3.27.0 / Dart 3.6.0 (`.flutter-version`), SDK .NET 9.0.122 (`global.json`). Leur mise à niveau et leur support devront être vérifiés avant livraison. PostgreSQL et SQLite ne sont pas encore intégrés.
+
+```bash
+cd apps/client
+flutter pub get
+flutter analyze
+flutter test
+# Depuis Windows avec l’outillage Windows :
+flutter run -d windows
+# Avec un appareil Android connecté :
+flutter devices
+flutter run -d <identifiant_android>
+```
+
+Depuis la racine :
+
+```bash
+dotnet build backend/src/Api/Api.csproj
+dotnet run --project backend/src/Api
+```
+
+L’API expose seulement la route de démonstration `/` ; aucun compte ni aucune donnée privée. Le client est encore le compteur de démonstration généré. Aucun appareil Android n’est actuellement connecté dans le diagnostic fourni. Le projet Android généré utilise Gradle 8.3, incompatible avec Java 21 selon l’avertissement Flutter : sélectionner un JDK compatible avant son premier build. Windows doit être vérifié depuis Windows. Aucune publication n’est configurée.

@@ -23,7 +23,7 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 | ID / état | Travail concret | Dépendances | Acceptation |
 | --- | --- | --- | --- |
 | BAS-001 IN_PROGRESS | Acter client/API/DB/worker et versions | Q01–Q04/Q15 | ADR avec choix, versions, raisons ; pas de validation inventée |
-| BAS-002 TODO | Initialiser dépôt et arborescence minimale | BAS-001 | Projets compilables, README commands réelles, secrets exclus |
+| BAS-002 IN_PROGRESS | Initialiser dépôt et arborescence minimale | BAS-001 | Projets compilables, README commands réelles, secrets exclus |
 | BAS-003 TODO | Configuration exemple et validation startup | BAS-002 | Variables documentées ; startup refuse secret manquant en prod |
 | BAS-004 TODO | CI format/analyse/build/tests | BAS-002 | Échec observable, jobs adaptés Windows/Android/.NET |
 | BAS-005 TODO | Contrats versionnés et conventions erreurs | BAS-002 | Schémas API/job/opération validés sur fixtures |
@@ -153,3 +153,9 @@ Ajouter date, commit/PR si existant, contrôles effectués et limitation restant
 ## Dépendances à respecter
 
 Le worker lourd peut attendre, mais provenance/queue minimale nécessaires aux imports ne doivent pas attendre des mois. Les notes peuvent être développées avant un deuxième tracker si le noyau converge ; le RAG dépend de notes fiables. La release MVP ne suppose pas que toutes les lignes de ce backlog futur soient terminées.
+
+## Initialisation du 20 octobre 2026
+
+Client Flutter 3.27.0 généré pour Windows/Android dans `apps/client`, API ASP.NET Core minimale dans `backend/src/Api`, SDK .NET 9.0.122 épinglé. BAS-002 reste en cours : builds Windows/Android, bibliothèque locale, worker et intégration DB non réalisés. L’accès aux SDK depuis cette session nécessite l’autorisation d’écriture des caches hors dépôt. Le diagnostic antérieur « outils absents » est supersédé : les deux SDK sont maintenant présents.
+
+Contrôles exécutés : `flutter analyze` sans problème ; `flutter test` : 1 test généré réussi ; `dotnet build backend/src/Api/Api.csproj` : réussi, 0 avertissement et 0 erreur. Aucun build Android/Windows ni test de persistance effectué.
