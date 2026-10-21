@@ -49,7 +49,7 @@ Le stockage natif via flutter_secure_storage est réellement exercé par la conn
 
 Le conteneur/base et l’API de recette sont arrêtés puis supprimés. Le cache SQLite du seul compte synthétique a été ciblé par son hash compte/serveur après déconnexion ; aucun effacement global de l’application ou de sa bibliothèque locale. Le tunnel USB est retiré. L’application reste ouverte sur sa bibliothèque locale initiale. Aucun correctif applicatif n’a été nécessaire sur ces parcours. Le journal du dernier processus lancé ne contient pas d’exception fatale ou non gérée ; ce contrôle est limité à ce processus.
 
-## Portée
+## Portée de la première recette
 
 Les imports et la sélection native de fichiers, les sauvegardes/restaurations via les dialogues Android, Google natif/réel, l’envoi d’e-mails externes, les autres versions Android et la convergence simultanée de deux applications natives Windows/Android restent à tester séparément. SYN-010 reste IN_PROGRESS : un téléphone physique et un pair HTTP ont été vérifiés ici. Aucun nouveau build, nouvelle série de tests unitaires ou run CI distant n’est revendiqué pour cette tranche documentaire.
 
@@ -66,3 +66,20 @@ Branche `chore/recette-windows-android`, base explicite `60cbafe`. Même Galaxy 
 La limite API 60/minute a été atteinte pendant le pilotage ; la reprise après renouvellement de la fenêtre a permis la convergence, sans changement des quotas. Une première tentative de saisie Windows par Ctrl+A ne sélectionnait pas le champ dans ce pilotage ; saisie corrigée avec effacement clavier, aucune anomalie applicative démontrée.
 
 Ce complément valide la convergence observée de deux applications natives Windows/Android et les dialogues de fichiers sur ce téléphone. Il ne valide pas toutes les combinaisons de conflits/horloges, les autres versions Android, Google ou les e-mails externes. Aucun nouveau test unitaire exécuté pour cet incrément documentaire.
+
+## Restauration explicitement choisie — 21 octobre 2026
+
+Branche `docs/recette-restauration-android` depuis `7b6a95e`. Même Galaxy Note9 Android 10 ; APK final de l’envoi configurable installé avec `adb install -r` sans effacement, lancement vérifié. SHA-256 : `2bbe91f3b887250669758d1a3f76053a789850008ddd46473af55086bdcccf08`. Aucun nouveau build nécessaire pour cette tranche de recette.
+
+Après déverrouillage du téléphone par l’utilisateur : API/PostgreSQL jetables recréés, migration 004, nouveau compte synthétique confirmé par HTTP/CLI locale puis connecté dans l’application native. La sauvegarde JSON synthétique de la recette précédente est copiée dans Téléchargements et choisie par DocumentsUI. L’aperçu indique correctement « autre espace ou compte » : il restaure des lectures sans changer le propriétaire du compte cible.
+
+1. Restauration initiale de la fiche absente : chapitre 80 affiché dans la bibliothèque.
+2. Édition native à 20 ; arrêt forcé/reprise : chapitre 20 conservé.
+3. Réouverture du même JSON via DocumentsUI : aperçu « existant : chapitre 20 ; import : 80 », fiche conservée par défaut. Le sélecteur avait gardé une ancienne requête ; le pilotage a été corrigé pour vider le champ avant recherche.
+4. Défilement du contenu de l’aperçu : case de remplacement rendue visible, état natif `checked=false` constaté, appui sur cette case puis `checked=true` constaté avant confirmation. La case se trouvait sous la partie initialement visible de la ligne ; un appui sur le texte seul n’est pas une preuve de sélection.
+5. Confirmation : chapitre 80 affiché. Nouvelle synchronisation, arrêt forcé/reprise : 80 conservé. Instantané serveur lu par un pair HTTP : exactement une entrée à 80, aucun doublon.
+6. Déconnexion : bibliothèque locale initiale toujours vide. Seuls le JSON synthétique, les captures temporaires du téléphone et le tunnel USB sont retirés ; API et PostgreSQL de recette arrêtés/supprimés. Aucun effacement global, fichier privé importé, fournisseur réel ou publication.
+
+La limite précédente « restauration explicitement cochée non vérifiée » est levée pour ce téléphone et ce parcours. Le blocage par verrouillage décrit dans TASKS était antérieur à cette reprise réussie. Le compte d’archive source est synthétique ; aucun contenu privé de l’utilisateur n’a servi de fixture. Le cache isolé du compte de recette n’est pas une bibliothèque utilisateur et n’a pas été envoyé vers un autre compte.
+
+Aucun correctif applicatif ni nouvelle série unitaire exécuté pour cette recette documentaire. Les 51 tests serveur, 55 tests Flutter WSL/Windows et builds vérifiés dans l’incrément e-mail précédent restent leurs résultats propres. Google réel, autres versions Android, horloges/concurrences étendues et restauration du serveur complet restent hors de ce contrôle.
