@@ -49,13 +49,13 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 | --- | --- | --- | --- |
 | SYN-001 IN_PROGRESS | Acter ordre/concurrence R2 et init | Q09/Q10 | Exemples et tests attendus validés ; timestamps ambigus explicites |
 | SYN-002 IN_PROGRESS | Auth et sessions/appareils | BAS-003, Q05 | Isolation, rotation/revocation, stockage tokens sécurisé |
-| SYN-003 TODO | Schema library/history/operations/feed | SYN-001, BAS-005 | État + opération + événement atomiques |
-| SYN-004 TODO | Push idempotent par UUID/hash | SYN-002/003 | Retry même effet ; UUID autre payload refusé |
-| SYN-005 TODO | Change feed commit-ordered et pull | SYN-003 | Deux commits inversés ne provoquent aucune omission |
-| SYN-006 TODO | Snapshot bootstrap paginé cohérent | SYN-005, BAS-007 | Pages à révision R puis delta > R ; mémoire bornée |
+| SYN-003 IN_PROGRESS | Schema library/history/operations/feed | SYN-001, BAS-005 | État + opération + événement atomiques |
+| SYN-004 IN_PROGRESS | Push idempotent par UUID/hash | SYN-002/003 | Retry même effet ; UUID autre payload refusé |
+| SYN-005 IN_PROGRESS | Change feed commit-ordered et pull | SYN-003 | Deux commits inversés ne provoquent aucune omission |
+| SYN-006 IN_PROGRESS | Snapshot bootstrap paginé cohérent | SYN-005, BAS-007 | Pages à révision R puis delta > R ; mémoire bornée |
 | SYN-007 TODO | Engine client push/pull et retry | LOC-005, SYN-004/005 | Transport coupé puis reprise ; accusés partiels corrects |
-| SYN-008 TODO | Conflits et replay projection optimiste | SYN-001/007 | Variantes conservées ; pas d'écrasement saisie pending |
-| SYN-009 TODO | Tombstones et cursor expiration | SYN-005/007 | Ancien appareil ne ressuscite pas entrée supprimée |
+| SYN-008 IN_PROGRESS | Conflits et replay projection optimiste | SYN-001/007 | Variantes conservées ; pas d'écrasement saisie pending |
+| SYN-009 IN_PROGRESS | Tombstones et cursor expiration | SYN-005/007 | Ancien appareil ne ressuscite pas entrée supprimée |
 | SYN-010 TODO | Tests réels deux appareils | SYN-006–009 | 80→20, horloge fausse, outbox durable et convergence |
 
 ## Catalogue et matching — P1
@@ -237,3 +237,7 @@ Branche `feat/socle-serveur-mvp`, ADR-025. PostgreSQL 16 réel, accès Npgsql 9.
 Preuves : 20 tests xUnit réussis sur PostgreSQL isolé (aucun ignoré), avec HTTP ASP.NET Core, isolation A/B, expiration/révocation, rotation concurrente, lockout, persistance sur nouveau host, pagination et contrats. Démarrage Kestrel réel : commande CLI --migrate réussie, /health/ready OK et /v1/me anonyme refusé. Build .NET et formatage vérifiés ; configuration Compose et `git diff --check` validés. Audit NuGet des dépendances directes/transitives : aucun package vulnérable signalé par les sources consultées.
 
 Limites : tests et démarrage exécutés sous Linux ; aucun nouveau contrôle Windows/Android, client inchangé. Google réel non testé : identités synthétiques injectées seulement dans le host de test ; vérificateur réel testé sur jeton malformé/configuration absente. Pas d’e-mail envoyé ni de base de production, purge planifiée, sauvegarde restaurée, charge/RAM ou convergence multi-appareils validées. Le budget de production 1 Go reste à mesurer. Guide reproductible : backend/README.md du dépôt parent. Les conteneurs et secrets de test sont jetables et hors Git.
+
+## Synchronisation serveur — 21 octobre 2026
+
+ADR-026, branche feat/synchronisation-mvp. Socle précédent revalidé : 20 tests. Nouveau total : 30 tests PostgreSQL réels réussis, puis CLI migration/Kestrel vérifiés. Migration 002, push par appareil, reçus idempotents, fusion par champ et date, feed ordonné au commit, snapshots stables, tombstones/restauration, historique privé limité à 1 000. Test de 1 004 updates avec purge et conservation des reçus ; pas de mesure p95/RAM de production. SYN-003/004/005/006/009 livrés au périmètre serveur initial ; recette client/deux appareils (SYN-007/008/010) et compaction/rétention restent à finir. Aucun tracker, import ou compte Google réel testé. Les dates égales ont un départage stable et les dates incohérentes un rejet visible (détails agent révisables, pas une nouvelle validation utilisateur inventée).

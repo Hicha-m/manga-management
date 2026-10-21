@@ -105,7 +105,7 @@ public sealed class ServerTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await Get("/health/live")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Get("/health/ready")).StatusCode);
         var capabilities = JsonNode.Parse(await (await Get("/v1/capabilities")).Content.ReadAsStringAsync())!;
-        Assert.False(capabilities["sync_enabled"]!.GetValue<bool>());
+        Assert.True(capabilities["sync_enabled"]!.GetValue<bool>());
     }
 
     [Fact]
@@ -268,7 +268,7 @@ public sealed class ServerTests : IDisposable
         Assert.NotNull(body["error"]!["request_id"]);
         response = await Post("auth/refresh", new { refresh_token = "x", user_id = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var large = new StringContent(new string('a', 40000), System.Text.Encoding.UTF8, "application/json");
+        using var large = new StringContent(new string('a', 140000), System.Text.Encoding.UTF8, "application/json");
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await client.PostAsync("/v1/auth/login", large)).StatusCode);
     }
 

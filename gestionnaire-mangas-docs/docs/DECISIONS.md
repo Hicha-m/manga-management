@@ -170,3 +170,11 @@ Google : Google.Apis.Auth 1.77.0 vérifie signature/issuer/audience/expiration ;
 La confirmation/récupération e-mail n’étant pas livrée, inscription et login d’un e-mail non vérifié sont réservés à Development ; cette option fait échouer le démarrage hors Development. Aucun message externe envoyé, aucun déploiement. Startup valide les credentials et TLS PostgreSQL en production ; requêtes HTTPS exigées. Compte SQL de développement/migration distinct du futur runtime limité.
 
 Contrats : OpenAPI de la tranche réellement livrée, schéma JSON SET_PROGRESS et fixture synthétique. Push/pull et client Flutter non raccordés ; les questions de dates ambiguës ne sont pas tranchées artificiellement. Les animes restent différés après le MVP. Validation et limites consignées dans TASKS et backend/README.md.
+
+## ADR-026 — Convergence serveur MVP par champ et instantanés
+
+Date : 21 octobre 2026. Choix d’implémentation de l’agent sous l’autorisation de poursuivre le MVP. Date de modification par champ gagnante ; à égalité stricte, séquence du même appareil puis ordre stable des UUID d’opération entre appareils. Aucun recours à l’heure de réception. Dates absentes/antérieures à 1970/en avance de plus de dix minutes : rejet visible, aucune correction silencieuse. Ces détails techniques restent révisables après recette.
+
+Projection, horloges par champ, résultat idempotent, événement et historique dans une transaction sérialisée par compte. Séquences contiguës par appareil, reçus préservés ; un rejet de contenu consomme une séquence avec reçu durable, un trou reste RETRY_LATER. Création manuelle initialisée immédiatement ; imports MAX distincts. Suppressions par tombstone, restauration explicite avec révision courante. Historique des 1 000 dernières opérations valides, candidates perdantes incluses, sans purge du feed/reçus.
+
+Bootstrap par copie SQL d’un instantané privé stable à R, pages de 200 puis pull > R ; expiration une heure, trois actifs maximum par compte. Pas de compaction du feed pour ce premier incrément. Trente tests PostgreSQL passent dont une fixture de 1 004 updates avec purge d’historique ; ce temps de test n’est pas un benchmark de production.

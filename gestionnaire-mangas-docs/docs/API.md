@@ -2,7 +2,7 @@
 
 ## Statut
 
-Spécification cible, dont seule la tranche identité est implémentée : health checks, capabilities, register/login/refresh/logout, Google challenge/login, me et appareils (liste/révocation). Le contrat livré est `contracts/openapi.json` dans le dépôt parent ; les routes non présentes dans ce contrat restent futures. Préfixe /v1 pour les routes métier ; /health reste à la racine. Register e-mail est limité au développement ; Google réel n’est pas testé. Voir backend/README.md. Les chemins ci-dessous appartiennent à notre API, pas aux fournisseurs. Les endpoints futurs notes/listes/assistant ne sont pas obligatoires au MVP. Le premier schéma SET_PROGRESS est dans contracts/sync-push-v1.schema.json ; push/pull restent désactivés.
+Spécification cible, dont les tranches identité et synchronisation privée sont implémentées : health checks, capabilities, register/login/refresh/logout, Google challenge/login, me et appareils (liste/révocation). Le contrat livré est `contracts/openapi.json` dans le dépôt parent ; les routes non présentes dans ce contrat restent futures. Préfixe /v1 pour les routes métier ; /health reste à la racine. Register e-mail est limité au développement ; Google réel n’est pas testé. Voir backend/README.md. Les chemins ci-dessous appartiennent à notre API, pas aux fournisseurs. Les endpoints futurs notes/listes/assistant ne sont pas obligatoires au MVP. Le premier schéma SET_PROGRESS est dans contracts/sync-push-v1.schema.json ; push/pull, instantanés et historique sont livrés côté serveur (ADR-026).
 
 ## Conventions
 

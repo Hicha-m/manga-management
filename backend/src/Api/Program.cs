@@ -3,13 +3,14 @@ using System.Threading.RateLimiting;
 using MangaManagement.Contracts;
 using MangaManagement.Identity;
 using MangaManagement.Persistence;
+using MangaManagement.Synchronization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.RateLimiting;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 var (settings, source) = IdentitySettings.Load(builder.Configuration, builder.Environment.IsDevelopment());
-builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 32 * 1024);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 128 * 1024);
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -19,6 +20,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddSingleton(settings);
 builder.Services.AddSingleton<NpgsqlDataSource>(_ => source);
 builder.Services.AddSingleton<Database>();
+builder.Services.AddSingleton<SyncService>();
 builder.Services.AddSingleton<IdentityService>();
 builder.Services.AddSingleton<IGoogleIdentityVerifier, GoogleIdentityVerifier>();
 builder.Services.AddAuthentication(SessionAuthentication.SchemeName)
@@ -60,7 +62,7 @@ app.Use(async (context, next) =>
             await ApiErrors.Write(context, 400, "HTTPS_REQUIRED", "HTTPS requis.");
             return;
         }
-        if (context.Request.ContentLength > 32 * 1024)
+        if (context.Request.ContentLength > 128 * 1024)
             throw new ApiFailure(413, "PAYLOAD_TOO_LARGE", "Requête trop volumineuse.");
         await next(context);
         if (context.Response.StatusCode >= 400 && !context.Response.HasStarted)
@@ -106,12 +108,12 @@ var api = app.MapGroup("/v1").RequireRateLimiting("api");
 api.MapGet("/capabilities", () => new
 {
     ApiVersion = 1,
-    SyncEnabled = false,
+    SyncEnabled = true,
     SyncSchemaVersion = 1,
     PasswordRegistrationEnabled = settings.AllowUnverifiedEmail,
     GoogleEnabled = settings.GoogleClientIds.Length > 0,
     AccessTokenSeconds = IdentitySettings.AccessMinutes * 60,
-    MaxRequestBytes = 32 * 1024,
+    MaxRequestBytes = 128 * 1024,
     DevicePageSize = 50
 });
 var auth = api.MapGroup("/auth");
@@ -141,6 +143,18 @@ api.MapDelete("/devices/{id:guid}", async (Guid id, HttpContext context, Identit
     await identity.RevokeDevice(SessionAuthentication.Current(context.User), id, ct);
     return Results.NoContent();
 }).RequireAuthorization();
+
+var sync = api.MapGroup("/sync").RequireAuthorization();
+sync.MapPost("/push", async (PushInput input, HttpContext context, SyncService service, CancellationToken ct) =>
+    await service.Push(SessionAuthentication.Current(context.User), input, ct));
+sync.MapGet("/pull", async (string? cursor, int? limit, HttpContext context, SyncService service, CancellationToken ct) =>
+    await service.Pull(SessionAuthentication.Current(context.User), cursor, limit ?? 200, ct));
+sync.MapPost("/snapshots", async (HttpContext context, SyncService service, CancellationToken ct) =>
+    await service.Snapshot(SessionAuthentication.Current(context.User), ct));
+sync.MapGet("/snapshots/{id:guid}/pages", async (Guid id, Guid? after, int? limit, HttpContext context, SyncService service, CancellationToken ct) =>
+    await service.SnapshotPage(SessionAuthentication.Current(context.User), id, after, limit ?? 200, ct));
+api.MapGet("/library/entries/{id:guid}/history", async (Guid id, long? before, HttpContext context, SyncService service, CancellationToken ct) =>
+    await service.History(SessionAuthentication.Current(context.User), id, before, ct)).RequireAuthorization();
 
 await app.RunAsync();
 

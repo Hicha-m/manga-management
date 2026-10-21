@@ -30,15 +30,17 @@ La base de développement n’écoute que sur loopback. Le compte propriétaire 
 ## Parcours livré
 
 - `GET /health/live` et `/health/ready` : processus et base migrée.
-- `GET /v1/capabilities` : capacités réelles, avec `sync_enabled=false`.
+- `GET /v1/capabilities` : capacités réelles, avec `sync_enabled=true`.
 - `POST /v1/auth/register`, puis `/login` : e-mail/mot de passe, appareil fourni par le client ; plateforme WINDOWS ou ANDROID. Réponse d’inscription 202 identique si l’adresse existe déjà ; aucun changement du mot de passe existant.
 - `/refresh` : rotation des deux jetons ; accès 15 minutes, refresh 30 jours glissants, session 90 jours maximum. Sérialiser les renouvellements côté client : réutiliser un refresh consommé révoque toute sa session, y compris lors de deux appels concurrents. Si une réponse de refresh est perdue, une reconnexion peut être nécessaire.
 - `/logout` : session courante révoquée immédiatement.
 - `/me`, `/devices` et `DELETE /devices/{id}` : données du compte authentifié uniquement ; appareils paginés par 50, révocation des sessions associées. Une reconnexion explicite peut réactiver l’appareil. Un seul compte/appareil peut avoir une session active à la fois ; le même identifiant d’appareil dans deux comptes ne partage aucune session.
 
-Les jetons d’application sont opaques, aléatoires (256 bits) ; seuls leurs SHA-256 sont stockés. Le mot de passe utilise PasswordHasher d’ASP.NET Core Identity. Cinq échecs verrouillent l’authentification par mot de passe 15 minutes. Limite HTTP : 60 appels API/minute/adresse IP par instance, corps 32 Kio, aucune confiance accordée à un en-tête client de propriétaire/IP. Les erreurs ont une enveloppe `error` et un `request_id`, sans SQL ni secret.
+Les jetons d’application sont opaques, aléatoires (256 bits) ; seuls leurs SHA-256 sont stockés. Le mot de passe utilise PasswordHasher d’ASP.NET Core Identity. Cinq échecs verrouillent l’authentification par mot de passe 15 minutes. Limite HTTP : 60 appels API/minute/adresse IP par instance, corps 128 Kio, aucune confiance accordée à un en-tête client de propriétaire/IP. Les erreurs ont une enveloppe `error` et un `request_id`, sans SQL ni secret.
 
-Contrat exact : [OpenAPI](../contracts/openapi.json). Le contrat futur [SET_PROGRESS v1](../contracts/sync-push-v1.schema.json) et sa fixture sont validés par les tests ; aucun endpoint push/pull n’est implémenté. CREATE, suppression, bootstrap, import et dates ambiguës ne sont pas encore couverts par ce premier schéma. La date de réception ne désigne jamais le gagnant. Le journal local SQLite existant doit être adapté avant raccordement ; ne pas le transmettre tel quel.
+Contrat exact : [OpenAPI](../contracts/openapi.json) et [push v1](../contracts/sync-push-v1.schema.json). Push/pull, instantanés et historique sont maintenant livrés côté serveur. Les dates de modification déterminent les champs gagnants, jamais la réception ; à égalité stricte, séquence du même appareil puis UUID stable entre appareils. Les dates absentes, avant 1970 ou supérieures à maintenant + 10 minutes sont refusées sans réécriture. Les opérations rejetées sont acquittées durablement et doivent être corrigées par une nouvelle opération ; un trou de séquence reste à retransmettre. Historique limité aux 1 000 dernières opérations valides du compte, sans purger reçus, feed ni tombstones. Le feed n’est pas encore compacté automatiquement.
+
+Le bootstrap crée un instantané en base, stable à révision R, paginé et valable une heure, puis le client récupère les changements > R. Trois instantanés vivants maximum par compte. Les curseurs de feed sont opaques et liés au propriétaire ; leur contenu n’est pas une autorisation et toutes les requêtes restent filtrées par session. Le journal SQLite doit être adapté avant envoi.
 
 ## Connexion Google
 

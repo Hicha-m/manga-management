@@ -60,3 +60,8 @@ Les prochaines versions devront mentionner les composants réellement développ�
 - Comptes e-mail de développement, sessions opaques par appareil, rotation/révocation, liste paginée et isolation des comptes. Google côté serveur préparé avec nonce et validation de jeton ; recette Google réelle et client Flutter non livrés.
 - OpenAPI identité et premier schéma de progression versionné ; synchronisation explicitement désactivée.
 - 20 tests sur PostgreSQL réel et démarrage Kestrel vérifiés. Confirmation/récupération e-mail, liaison de comptes, sync et imports restent à développer. Aucun déploiement.
+
+## 21 octobre 2026 — Synchronisation serveur MVP
+
+- Push idempotent, fusion par champ à date de modification, feed ordonné, instantanés et suppressions/restaurations explicites.
+- Historique des 1 000 dernières opérations valides du compte avec valeurs écartées. Trente tests PostgreSQL et démarrage Kestrel vérifiés ; client à raccorder.
