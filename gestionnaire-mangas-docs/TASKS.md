@@ -261,3 +261,9 @@ Compilation APK debug avec le sélecteur natif réussie (172,1 s au premier pass
 ## CI préparée — 21 octobre 2026
 
 Branche `chore/ci-mvp`, basée explicitement sur `feat/imports-mvp`. Workflow à trois jobs .NET/Android/Windows, dépendances verrouillées, actions épinglées, contrôles de formatage/analyse/tests/build et convergence HTTP réelle. YAML vérifié localement ; commandes locales réussies selon les preuves ci-dessus, dernière compilation APK en 33,2 s. BAS-004 reste IN_PROGRESS : aucun push ni run GitHub effectué, Windows local bloqué sur ATL manquant. Voir docs/CONTINUOUS_INTEGRATION.md.
+
+## Blocage Windows levé — 21 octobre 2026
+
+Branche `docs/verification-windows`, basée sur `chore/ci-mvp`. Après installation d’ATL par l’utilisateur : composant détecté via vswhere ; Flutter Windows 3.47.7 / Dart 3.13.5, dépendances verrouillées, analyse sans problème et 35 tests réussis. Import synthétique de 10 000 lignes en 10 251 ms, SQLite 21 848 064 octets et RSS observé après traitement 180 903 936 octets (pas de pic/p95). Compilation Windows debug réussie en 86,2 s ; fenêtre présente et répondante après cinq secondes, fermeture normale code 0. Avertissements MSB8029 liés à la copie temporaire, sans erreur ATL.
+
+L’ancien statut de blocage décrit les essais précédents et est remplacé par cette vérification ; aucun code applicatif modifié. Détails et chemin de l’exécutable dans docs/DEVELOPMENT_SETUP.md. Le coffre natif, les dialogues de fichiers et la convergence réelle Windows/Android restent à exercer ; la CI distante n’a pas été déclenchée et BAS-004 reste IN_PROGRESS.

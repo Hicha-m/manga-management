@@ -109,3 +109,20 @@ Le nouveau plugin flutter_secure_storage exige les bibliothèques C++ ATL de Vis
 Dans Visual Studio Installer, modifier Build Tools 2022 et ajouter **C++ ATL pour les derniers outils de build v143 (x86 et x64)**, puis relancer `flutter build windows --debug`. Conserver le SDK Windows/C++ existant ; aucune réinstallation globale ni rétrogradation de la sécurité du stockage n’est proposée. Référence : [configuration Windows du plugin](https://pub.dev/packages/flutter_secure_storage#windows).
 
 Les sources Windows de vérification sont copiées sans `windows/flutter/ephemeral` ni symlinks/cache Linux. Les avertissements MSB8029 liés au dossier TEMP sont distincts de l’erreur ATL. APK Android debug du client connecté compilé sous WSL ; aucune installation sur le téléphone ni recette de connexion sur deux appareils physiques à cette étape.
+
+## Vérification Windows après installation d’ATL — 21 octobre 2026
+
+Le blocage ATL est levé. `vswhere -products * -requires Microsoft.VisualStudio.Component.VC.ATL` détecte Build Tools 2022. Contrôles réellement exécutés avec PowerShell et Flutter Windows 3.47.7 / Dart 3.13.5, depuis une nouvelle copie locale des sources du commit `84f7a9f`, sans caches WSL :
+
+- `flutter pub get --enforce-lockfile` réussi, analyse sans problème.
+- 35 tests Flutter réussis sur Windows, dont migrations, outbox, import/reprise et roundtrip CSV. Fixture synthétique de 10 000 lignes : 10 251 ms, SQLite 21 848 064 octets ; RSS du processus après traitement 180 903 936 octets, pas une mesure de pic/p95.
+- `flutter build windows --debug` réussi en 86,2 s ; `atlstr.h` est résolu. Les avertissements MSB8029 concernent le dossier temporaire et ne bloquent pas cette compilation.
+- Exécutable lancé : fenêtre `manga_management` présente et répondante après cinq secondes, fermeture normale et code de sortie 0. Aucun scénario de connexion réelle, sélecteur natif ou convergence Windows/téléphone ajouté à cette recette.
+
+Sortie locale de vérification :
+
+```text
+C:\Users\PCH\AppData\Local\Temp\manga-windows-verification-3d7b3c210d8a4128ba52cc059d214a02\build\windows\x64\runner\Debug\manga_management.exe
+```
+
+Conserver les DLL et le dossier `data` voisins pour lancer cette version debug. Cette copie temporaire ne constitue ni un installateur ni une publication. Aucun changement de code applicatif nécessaire ; aucun push ou déclenchement de CI distante. Les échecs ATL décrits plus haut restent les résultats historiques précédant cette vérification.

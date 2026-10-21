@@ -44,4 +44,4 @@ Fixture synthétique déterministe de 10 000 lignes : 100 lots, aucune ligne per
 
 Inspection en lecture seule des échantillons via `dart run tool/check_import_samples.dart ../../.file` : TXT 2, CSV Comick 915, XML manga 716 chacun ; JSON Comick 916 à mapper, GDPR AniList 901 à résoudre, XML anime refusé. Aucun contenu privé versionné, aucun appel fournisseur ou import dans une bibliothèque réelle.
 
-Compilation APK debug avec le sélecteur natif réussie (172,1 s au premier passage). Windows reste bloqué par ATL manquant ; sélection/sauvegarde natives et import sur appareil physique non vérifiés dans cet incrément.
+Compilation APK debug avec le sélecteur natif réussie (172,1 s au premier passage). Vérification Windows complémentaire après installation d’ATL : analyse et les mêmes 35 tests réussis, compilation debug en 86,2 s et lancement/fermeture normale vérifiés. Sélection/sauvegarde natives et import via l’interface sur appareil physique restent non vérifiés ; le test synthétique d’import a bien été exécuté sur Windows.
