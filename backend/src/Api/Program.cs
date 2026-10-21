@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
 using System.Threading.RateLimiting;
 using MangaManagement.Contracts;
 using MangaManagement.Identity;
@@ -22,6 +23,9 @@ builder.Services.AddSingleton<NpgsqlDataSource>(_ => source);
 builder.Services.AddSingleton<Database>();
 builder.Services.AddSingleton<SyncService>();
 builder.Services.AddSingleton<IdentityService>();
+builder.Services.AddDataProtection().SetApplicationName("manga-management.local-mail.v1");
+builder.Services.AddSingleton<LocalAccountMailbox>();
+builder.Services.AddSingleton<AccountEmailService>();
 builder.Services.AddSingleton<IGoogleIdentityVerifier, GoogleIdentityVerifier>();
 builder.Services.AddAuthentication(SessionAuthentication.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, SessionAuthentication>(SessionAuthentication.SchemeName, _ => { });
@@ -48,6 +52,13 @@ if (args.Contains("--migrate", StringComparer.Ordinal))
 {
     await app.Services.GetRequiredService<Database>().Migrate();
     Console.WriteLine("Database migrations applied.");
+    return;
+}
+
+if (args.Contains("--local-mailbox", StringComparer.Ordinal))
+{
+    var messages = await app.Services.GetRequiredService<LocalAccountMailbox>().Read();
+    Console.WriteLine(JsonSerializer.Serialize(messages, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, WriteIndented = true }));
     return;
 }
 
@@ -105,24 +116,47 @@ app.MapGet("/health/ready", async (Database db, CancellationToken ct) =>
     return Results.Ok(new { Status = "ready" });
 });
 var api = app.MapGroup("/v1").RequireRateLimiting("api");
-api.MapGet("/capabilities", () => new
+api.MapGet("/capabilities", (IdentitySettings settings) => new
 {
     ApiVersion = 1,
     SyncEnabled = true,
     SyncSchemaVersion = 1,
-    PasswordRegistrationEnabled = settings.AllowUnverifiedEmail,
+    PasswordRegistrationEnabled = settings.AllowUnverifiedEmail || settings.LocalMailboxEnabled,
+    EmailVerificationRequired = !settings.AllowUnverifiedEmail,
+    EmailActionsEnabled = settings.LocalMailboxEnabled,
+    EmailDeliveryMode = settings.LocalMailboxEnabled ? "local_mailbox" : "disabled",
     GoogleEnabled = settings.GoogleClientIds.Length > 0,
     AccessTokenSeconds = IdentitySettings.AccessMinutes * 60,
     MaxRequestBytes = 128 * 1024,
     DevicePageSize = 50
 });
 var auth = api.MapGroup("/auth");
-auth.MapPost("/register", async (PasswordInput input, IdentityService identity, CancellationToken ct) =>
+auth.MapPost("/register", async (PasswordInput input, IdentityService identity, IdentitySettings settings, CancellationToken ct) =>
 {
     await identity.Register(input, ct);
-    return Results.Json(new { Message = "Demande prise en compte. Connecte-toi si le compte est disponible." }, statusCode: 202);
+    return Results.Json(new { Message = "Si le compte est éligible, les instructions de confirmation sont disponibles par e-mail.", VerificationRequired = !settings.AllowUnverifiedEmail, DeliveryMode = settings.LocalMailboxEnabled ? "local_mailbox" : "disabled" }, statusCode: 202);
 });
 auth.MapPost("/login", async (PasswordInput input, IdentityService identity, CancellationToken ct) => await identity.Login(input, ct));
+auth.MapPost("/email/confirmation-request", async (EmailRequestInput input, AccountEmailService email, CancellationToken ct) =>
+{
+    await email.Request(input.Email, AccountEmailService.ConfirmPurpose, ct);
+    return Results.Json(new { Message = "Si le compte est éligible, les instructions sont disponibles par e-mail." }, statusCode: 202);
+});
+auth.MapPost("/email/confirm", async (EmailProofInput input, AccountEmailService email, CancellationToken ct) =>
+{
+    await email.Complete(input, AccountEmailService.ConfirmPurpose, ct);
+    return Results.NoContent();
+});
+auth.MapPost("/password/reset-request", async (EmailRequestInput input, AccountEmailService email, CancellationToken ct) =>
+{
+    await email.Request(input.Email, AccountEmailService.ResetPurpose, ct);
+    return Results.Json(new { Message = "Si le compte est éligible, les instructions sont disponibles par e-mail." }, statusCode: 202);
+});
+auth.MapPost("/password/reset", async (EmailProofInput input, AccountEmailService email, CancellationToken ct) =>
+{
+    await email.Complete(input, AccountEmailService.ResetPurpose, ct);
+    return Results.NoContent();
+});
 auth.MapPost("/refresh", async (RefreshInput input, IdentityService identity, CancellationToken ct) => await identity.Refresh(input.RefreshToken, ct));
 auth.MapPost("/google/challenge", async (IdentityService identity, CancellationToken ct) => await identity.GoogleChallenge(ct));
 auth.MapPost("/google", async (GoogleInput input, IdentityService identity, CancellationToken ct) => await identity.GoogleLogin(input, ct));

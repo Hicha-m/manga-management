@@ -167,6 +167,44 @@ class ApiConnection {
     return data;
   }
 
+  Future<Map<String, Object?>> registerPassword({
+    required String email,
+    required String password,
+    required String deviceId,
+    required String platform,
+  }) => _send(
+    'auth/register',
+    method: 'POST',
+    body: {
+      'email': email,
+      'password': password,
+      'device_id': deviceId,
+      'device_name': platform == 'ANDROID' ? 'Téléphone Android' : 'PC Windows',
+      'platform': platform,
+    },
+  );
+
+  Future<void> requestEmailCode(String email, {required bool reset}) async {
+    await _send(
+      reset ? 'auth/password/reset-request' : 'auth/email/confirmation-request',
+      method: 'POST',
+      body: {'email': email},
+    );
+  }
+
+  Future<void> completeEmailCode({
+    required String email,
+    required String code,
+    required String newPassword,
+    required bool reset,
+  }) async {
+    await _send(
+      reset ? 'auth/password/reset' : 'auth/email/confirm',
+      method: 'POST',
+      body: {'email': email, 'code': code, 'new_password': newPassword},
+    );
+  }
+
   Future<void> login({
     required String email,
     required String password,
@@ -182,7 +220,21 @@ class ApiConnection {
       'device_name': platform == 'ANDROID' ? 'Téléphone Android' : 'PC Windows',
       'platform': platform,
     };
-    if (register) await _send('auth/register', method: 'POST', body: body);
+    if (register) {
+      final registration = await registerPassword(
+        email: email,
+        password: password,
+        deviceId: deviceId,
+        platform: platform,
+      );
+      if (registration['verification_required'] == true) {
+        throw const ApiError(
+          'EMAIL_VERIFICATION_REQUIRED',
+          'Confirmez votre adresse avant de vous connecter.',
+          status: 403,
+        );
+      }
+    }
     final result = await _send('auth/login', method: 'POST', body: body);
     final next = AccountSession.fromJson({
       ...result,

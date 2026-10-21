@@ -32,6 +32,7 @@ La base de développement n’écoute que sur loopback. Le compte propriétaire 
 - `GET /health/live` et `/health/ready` : processus et base migrée.
 - `GET /v1/capabilities` : capacités réelles, avec `sync_enabled=true`.
 - `POST /v1/auth/register`, puis `/login` : e-mail/mot de passe, appareil fourni par le client ; plateforme WINDOWS ou ANDROID. Réponse d’inscription 202 identique si l’adresse existe déjà ; aucun changement du mot de passe existant.
+- `/email/confirmation-request`, `/email/confirm`, `/password/reset-request`, `/password/reset` : codes de confirmation et récupération en boîte locale explicite ; connexion manuelle après preuve, toutes les anciennes sessions révoquées. Voir le [guide e-mail local](../gestionnaire-mangas-docs/docs/EMAIL_ACCOUNTS.md) pour activer et lire les messages sans envoi externe.
 - `/refresh` : rotation des deux jetons ; accès 15 minutes, refresh 30 jours glissants, session 90 jours maximum. Sérialiser les renouvellements côté client : réutiliser un refresh consommé révoque toute sa session, y compris lors de deux appels concurrents. Si une réponse de refresh est perdue, une reconnexion peut être nécessaire.
 - `/logout` : session courante révoquée immédiatement.
 - `/me`, `/devices` et `DELETE /devices/{id}` : données du compte authentifié uniquement ; appareils paginés par 50, révocation des sessions associées. Une reconnexion explicite peut réactiver l’appareil. Un seul compte/appareil peut avoir une session active à la fois ; le même identifiant d’appareil dans deux comptes ne partage aucune session.
@@ -53,7 +54,7 @@ Configurer `Identity__GoogleClientIds__0` (puis `__1`, etc.) avec les audiences 
 
 ## Limites avant exposition
 
-L’inscription et la connexion avec e-mail non vérifié ne sont autorisées qu’en Development. Le démarrage refuse cette option hors Development ; l’inscription e-mail retourne 503 tant que l’envoi/confirmation n’est pas livré. Un compte non vérifié ne peut pas se connecter hors Development. Aucune confirmation ou récupération par e-mail n’est simulée. Aucun envoi de message externe n’est effectué.
+L’inscription et la connexion avec e-mail non vérifié ne sont autorisées qu’en Development. Le démarrage refuse cette option hors Development ; l’inscription e-mail retourne 503 hors du mode de développement autorisé tant que l’envoi de production n’est pas livré. Un compte non vérifié ne peut pas se connecter hors Development. La confirmation et la récupération disposent désormais d’un transport local explicite, réservé à Development et désactivé par défaut ; voir le [guide des comptes e-mail](../gestionnaire-mangas-docs/docs/EMAIL_ACCOUNTS.md). Le transport de production reste à implémenter lorsque l’utilisateur choisira son service et son domaine. Aucun envoi de message externe n’est effectué.
 
 Hors Development : chaîne PostgreSQL et mot de passe requis, TLS PostgreSQL `SSL Mode=VerifyFull`, HTTPS requis sur les requêtes. La terminaison TLS et les proxies de confiance ne sont pas configurés ici. Pas de publication, provisioning Google, compte de production, sauvegarde restaurée, purge planifiée des sessions expirées ni mesure de charge/RAM. Les reçus de refresh consommés restent nécessaires jusqu’à expiration de la session ; ne pas les supprimer au titre de la limite d’historique de bibliothèque.
 

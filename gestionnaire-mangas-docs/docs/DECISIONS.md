@@ -206,3 +206,9 @@ Périmètre et exclusions explicites dans PRIVATE_BACKUP : bibliothèque active 
 Date : 21 octobre 2026. Choix d’implémentation agent pour poursuivre le MVP. Fonction de recherche v1 avec table latine explicite, ligatures, espaces et typographie ; titres originaux préservés, suffixes distinctifs conservés. SQLite appelle la fonction déterministe dans l’isolate du repository, sans migration, nouvel index ou dépendance. Requête bornée et wildcards échappés après normalisation.
 
 Le parcours des titres locaux est mesuré sur 10 000 fiches ; il ne remplace pas le normalizer/index du futur catalogue. Ne jamais utiliser cette forme de recherche comme clé d’œuvre ou décision de fusion. Unicode NFC complet, titres alternatifs et translittération restent distincts. Voir TITLE_SEARCH pour le p95 observé, les tests et les limites.
+
+## ADR-031 — Parcours e-mail local avant choix du fournisseur
+
+Date : 21 octobre 2026. L’utilisateur reporte explicitement le choix du service d’envoi et du domaine et autorise le développement local. Choix d’implémentation agent : boîte de messages protégés via Data Protection et lecture CLI explicite, réservée à Development, sans endpoint de lecture ni envoi réseau. Mode désactivé par défaut ; transport externe futur à implémenter, aucune configuration de production inventée.
+
+Confirmation et récupération par codes aléatoires hachés, expirants et à usage unique ; quotas génériques, mot de passe choisi à la confirmation et révocation atomique des sessions. Aucun ajout implicite de mot de passe à Google. L’UI attend la preuve puis propose une connexion manuelle. Détails, limites et procédure dans EMAIL_ACCOUNTS.md ; SYN-002 reste IN_PROGRESS pour le compte de production et Google natif.

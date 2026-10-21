@@ -79,3 +79,30 @@ PYURL
 )"
   (cd apps/client && MANGA_SYNC_URL="$live_url" flutter test --no-pub test_live/sync_test.dart)
 fi
+
+# Separate opt-in local mailbox host. The CLI reads encrypted messages as the same
+# local operator; no HTTP inbox, SMTP server or third-party account is involved.
+if [ "${MANGA_TEST_FLUTTER:-0}" = 1 ]; then
+  kill "$api_pid"
+  wait "$api_pid" 2>/dev/null || true
+  api_pid=
+  export Identity__EmailDelivery=LocalMailbox
+  export Identity__AllowUnverifiedEmail=false
+  export MANGA_EMAIL_API_DLL="$PWD/backend/src/Api/bin/Debug/net9.0/Api.dll"
+  export MANGA_EMAIL_CONTENT_ROOT="$PWD/backend/src/Api"
+  dotnet "$MANGA_EMAIL_API_DLL" --contentRoot "$MANGA_EMAIL_CONTENT_ROOT" --urls http://127.0.0.1:0 > "$log_file" 2>&1 &
+  api_pid=$!
+  live_url="$(python3 - "$log_file" <<'PYMAIL'
+import re,sys,time
+for _ in range(100):
+    match=re.search(r'Now listening on: (http://127\.0\.0\.1:\d+)',open(sys.argv[1]).read())
+    if match:
+        print(match.group(1))
+        break
+    time.sleep(.1)
+else:
+    raise RuntimeError('Local mailbox host did not start')
+PYMAIL
+)"
+  (cd apps/client && MANGA_SYNC_URL="$live_url" flutter test --no-pub test_live/email_test.dart)
+fi

@@ -9,23 +9,23 @@ using Npgsql;
 
 namespace MangaManagement.Identity;
 
-public sealed class IdentityService(Database database, IdentitySettings settings, IGoogleIdentityVerifier google)
+public sealed class IdentityService(Database database, IdentitySettings settings, IGoogleIdentityVerifier google, AccountEmailService emailActions)
 {
     private readonly PasswordHasher<object> hasher = new();
     private readonly object hashContext = new();
     private readonly string dummyHash = new PasswordHasher<object>().HashPassword(new object(), "Dummy credential, never an account");
 
     internal static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-    private static string Secret() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+    internal static string Secret() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
     private static ApiFailure InvalidLogin() => new(401, "INVALID_CREDENTIALS", "Connexion impossible avec ces identifiants.");
-    private static string Email(string? email)
+    internal static string Email(string? email)
     {
         var value = email?.Trim();
         if (value is null || value.Length > 254 || !MailAddress.TryCreate(value, out var address) || address.Address != value)
             throw new ApiFailure(400, "INVALID_REQUEST", "Adresse e-mail invalide.");
         return value;
     }
-    private static void Password(string? password)
+    internal static void Password(string? password)
     {
         if (password is null || password.Length is < 12 or > 128)
             throw new ApiFailure(400, "INVALID_REQUEST", "Le mot de passe doit contenir de 12 à 128 caractères.");
@@ -42,12 +42,13 @@ public sealed class IdentityService(Database database, IdentitySettings settings
         var email = Email(input.Email);
         Password(input.Password);
         Device(input);
-        // Until mail delivery/recovery is implemented, password registration is local-development only.
-        if (!settings.AllowUnverifiedEmail)
+        // No external delivery is configured; explicit local mailbox supports verified development accounts.
+        if (!settings.AllowUnverifiedEmail && !settings.LocalMailboxEnabled)
             throw new ApiFailure(503, "EMAIL_REGISTRATION_UNAVAILABLE", "L’inscription par e-mail n’est pas encore disponible sur ce serveur.");
         var hash = hasher.HashPassword(hashContext, input.Password!);
         await using var connection = await database.Open(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
+        if (settings.LocalMailboxEnabled) await AccountEmailService.LockAddress(connection, email, ct);
         await using var command = Database.Command(connection, """
             INSERT INTO app_user(id,email,normalized_email,password_hash)
             VALUES (@id,@email,@normalized,@hash) ON CONFLICT(normalized_email) DO NOTHING RETURNING id
@@ -57,6 +58,7 @@ public sealed class IdentityService(Database database, IdentitySettings settings
             await using var state = Database.Command(connection, "INSERT INTO user_sync_state(user_id) VALUES (@id)", ("id", id));
             await state.ExecuteNonQueryAsync(ct);
         }
+        if (settings.LocalMailboxEnabled) await emailActions.RequestInsideTransaction(connection, email, AccountEmailService.ConfirmPurpose, ct);
         await transaction.CommitAsync(ct);
         // Same response for new and existing emails; login is a separate action.
     }
@@ -163,6 +165,8 @@ public sealed class IdentityService(Database database, IdentitySettings settings
                 await state.ExecuteNonQueryAsync(ct);
             }
         }
+        await using (var guard = Database.Command(connection, "SELECT id FROM app_user WHERE id=@id FOR UPDATE", ("id", id)))
+            await guard.ExecuteScalarAsync(ct);
         var pair = await CreateSession(connection, id, input, ct);
         await transaction.CommitAsync(ct);
         return pair;

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Manga Management MVP identity foundation",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "paths": {
     "/health/live": {
@@ -91,14 +91,14 @@
     },
     "/v1/auth/register": {
       "post": {
-        "description": "Development-only until email delivery/confirmation is implemented; generic response for duplicate emails.",
+        "description": "Generic registration result. LocalMailbox in Development can require confirmation; external email delivery remains disabled. Existing credentials are never replaced by registration.",
         "responses": {
           "202": {
             "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Accepted"
+                  "$ref": "#/components/schemas/RegistrationAccepted"
                 }
               }
             }
@@ -640,6 +640,144 @@
           }
         ]
       }
+    },
+    "/v1/auth/email/confirmation-request": {
+      "post": {
+        "description": "Request address confirmation. Currently available only with the explicitly enabled Development local mailbox. Codes are sent in request bodies, never query strings.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Same response for existing, unknown, ineligible and throttled addresses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/email/confirm": {
+      "post": {
+        "description": "Confirm address and choose owner password. Currently available only with the explicitly enabled Development local mailbox. Codes are sent in request bodies, never query strings.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailProofInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Completed. No automatic login."
+          },
+          "default": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/password/reset-request": {
+      "post": {
+        "description": "Request password reset. Currently available only with the explicitly enabled Development local mailbox. Codes are sent in request bodies, never query strings.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Same response for existing, unknown, ineligible and throttled addresses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/password/reset": {
+      "post": {
+        "description": "Reset password and revoke previous sessions. Currently available only with the explicitly enabled Development local mailbox. Codes are sent in request bodies, never query strings.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailProofInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Completed. No automatic login."
+          },
+          "default": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -938,7 +1076,85 @@
       },
       "Capabilities": {
         "type": "object",
-        "description": "sync_enabled=true; password registration only in Development; Google requires configured audiences. Body max 131072 bytes."
+        "description": "Synchronization enabled; production external email delivery remains disabled. Local email actions require explicitly enabled Development mailbox.",
+        "properties": {
+          "email_actions_enabled": {
+            "type": "boolean"
+          },
+          "email_verification_required": {
+            "type": "boolean"
+          },
+          "email_delivery_mode": {
+            "enum": [
+              "disabled",
+              "local_mailbox"
+            ]
+          }
+        }
+      },
+      "RegistrationAccepted": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "verification_required": {
+            "type": "boolean"
+          },
+          "delivery_mode": {
+            "enum": [
+              "disabled",
+              "local_mailbox"
+            ]
+          }
+        },
+        "required": [
+          "message",
+          "verification_required",
+          "delivery_mode"
+        ]
+      },
+      "EmailRequestInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        }
+      },
+      "EmailProofInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "code",
+          "new_password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "code": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "new_password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        }
       }
     }
   }

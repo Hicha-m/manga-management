@@ -5,6 +5,8 @@ namespace MangaManagement.Identity;
 public sealed class IdentitySettings
 {
     public bool AllowUnverifiedEmail { get; init; }
+    public string EmailDelivery { get; init; } = "Disabled";
+    public bool LocalMailboxEnabled => EmailDelivery == "LocalMailbox";
     public string[] GoogleClientIds { get; init; } = [];
     public const int AccessMinutes = 15;
     public const int RefreshDays = 30;
@@ -13,6 +15,10 @@ public sealed class IdentitySettings
     public static (IdentitySettings Settings, NpgsqlDataSource Source) Load(IConfiguration configuration, bool development)
     {
         var settings = configuration.GetSection("Identity").Get<IdentitySettings>() ?? new();
+        if (settings.EmailDelivery is not ("Disabled" or "LocalMailbox"))
+            throw new InvalidOperationException("Only Disabled or LocalMailbox email delivery is currently supported.");
+        if (settings.LocalMailboxEnabled && !development)
+            throw new InvalidOperationException("Local email mailbox is restricted to Development.");
         if (settings.AllowUnverifiedEmail && !development)
             throw new InvalidOperationException("Unverified email login is restricted to Development.");
         if (settings.GoogleClientIds.Any(string.IsNullOrWhiteSpace))
