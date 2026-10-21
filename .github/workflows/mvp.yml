@@ -1,0 +1,75 @@
+name: MVP checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: mvp-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore backend/MangaManagement.sln --locked-mode
+      - run: dotnet build backend/MangaManagement.sln --no-restore
+      - run: dotnet format backend/MangaManagement.sln --no-restore --verify-no-changes
+      - run: bash backend/tests/run-integration.sh
+  android-and-convergence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+      - run: flutter pub get --enforce-lockfile
+        working-directory: apps/client
+      - run: dart format --output=none --set-exit-if-changed lib test test_live tool
+        working-directory: apps/client
+      - run: flutter analyze
+        working-directory: apps/client
+      - run: flutter test
+        working-directory: apps/client
+      - run: dotnet restore backend/MangaManagement.sln --locked-mode
+      - run: MANGA_TEST_FLUTTER=1 bash backend/tests/run-integration.sh
+      - run: flutter build apk --debug
+        working-directory: apps/client
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+      - name: Check ATL dependency
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $atl = & $vswhere -products '*' -requires Microsoft.VisualStudio.Component.VC.ATL -property installationPath
+          if (-not $atl) { throw 'Install C++ ATL in the runner Visual Studio toolchain before building the secure-storage plugin.' }
+      - run: flutter pub get --enforce-lockfile
+        working-directory: apps/client
+      - run: flutter analyze
+        working-directory: apps/client
+      - run: flutter test
+        working-directory: apps/client
+      - run: flutter build windows --debug
+        working-directory: apps/client

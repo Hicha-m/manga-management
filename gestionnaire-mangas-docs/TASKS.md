@@ -25,7 +25,7 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 | BAS-001 IN_PROGRESS | Acter client/API/DB/worker et versions | Q01–Q04/Q15 | ADR avec choix, versions, raisons ; pas de validation inventée |
 | BAS-002 IN_PROGRESS | Initialiser dépôt et arborescence minimale | BAS-001 | Projets compilables, README commands réelles, secrets exclus |
 | BAS-003 DONE | Configuration exemple et validation startup | BAS-002 | Variables documentées ; startup refuse secret manquant en prod |
-| BAS-004 TODO | CI format/analyse/build/tests | BAS-002 | Échec observable, jobs adaptés Windows/Android/.NET |
+| BAS-004 IN_PROGRESS | CI format/analyse/build/tests | BAS-002 | Échec observable, jobs adaptés Windows/Android/.NET |
 | BAS-005 IN_PROGRESS | Contrats versionnés et conventions erreurs | BAS-002 | Schémas API/job/opération validés sur fixtures |
 | BAS-006 TODO | Fixture 10 000 entrées et corpus matching | Aucun | Seed/version/hash ; homonymes, alts, erreurs et progressions |
 | BAS-007 TODO | Prototype budget production 1 Go total | BAS-002/003 | API + DB + ordonnanceur sous charge, RSS/OOM/WAL consignés |
@@ -257,3 +257,7 @@ Branche `feat/imports-mvp`, ADR-028, voir docs/CLIENT_IMPORTS.md. TXT/CSV, Comic
 IMP-006 DONE au format livré ; IMP-001/002/003/004/005/008 restent IN_PROGRESS pour critères élargis (catalogue/matching, édition des lignes invalides, export de bilan, source RAW complète et recette native/RAM cible). IMP-007 reste TODO : le CSV ne restaure pas l’historique ou les journaux. Les associations de références et imports restent locaux ; pas de synchronisation de catalogue prétendue.
 
 Compilation APK debug avec le sélecteur natif réussie (172,1 s au premier passage). Windows reste bloqué par ATL manquant ; sélection/sauvegarde natives et import sur appareil physique non vérifiés dans cet incrément.
+
+## CI préparée — 21 octobre 2026
+
+Branche `chore/ci-mvp`, basée explicitement sur `feat/imports-mvp`. Workflow à trois jobs .NET/Android/Windows, dépendances verrouillées, actions épinglées, contrôles de formatage/analyse/tests/build et convergence HTTP réelle. YAML vérifié localement ; commandes locales réussies selon les preuves ci-dessus, dernière compilation APK en 33,2 s. BAS-004 reste IN_PROGRESS : aucun push ni run GitHub effectué, Windows local bloqué sur ATL manquant. Voir docs/CONTINUOUS_INTEGRATION.md.
