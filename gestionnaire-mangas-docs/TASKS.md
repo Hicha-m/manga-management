@@ -39,7 +39,7 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 | LOC-003 DONE | Ajout manuel/provisoire et fiche | LOC-002 | Titre requis, type unique si canonique, missing fields gérés |
 | LOC-004 DONE | Saisie progression, +/− et status | LOC-003, DOMAIN | Baisse acceptée, NULL distinct de 0, erreurs visibles |
 | LOC-005 DONE | Transaction projection + outbox | LOC-004, BAS-005 | Crash après commit : saisie et opération toujours présentes |
-| LOC-006 TODO | Recherche titres/alt titles normalisée | LOC-002, BAS-006 | Accents/variantes, homonymes non fusionnés, p95 mesuré |
+| LOC-006 IN_PROGRESS | Recherche titres/alt titles normalisée | LOC-002, BAS-006 | Accents/variantes, homonymes non fusionnés, p95 mesuré |
 | LOC-007 IN_PROGRESS | UI bibliothèque Windows/Android | LOC-002/004 | Responsive, clavier/tactile, états vide/offline |
 | LOC-008 TODO | Cache cover borné + fallback | LOC-007, Q18 | Cache plafonné ; URL cassée non bloquante |
 
@@ -275,3 +275,11 @@ Branche `feat/sauvegarde-restauration`, basée explicitement sur `docs/verificat
 Dix tests de sauvegarde SQLite passent, y compris reprise de 10 000 fiches et rollback du lot ; le test HTTP connecté à deux SQLite et les 30 tests serveur passent. Le nouveau test de prévisualisation sur téléphone a détecté un débordement : dialogue rendu défilable et pagination adaptable. Les résultats finaux et limites sont consignés dans docs/PRIVATE_BACKUP.md. IMP-007 reste IN_PROGRESS pour l’archive privée complète comprenant l’historique distant/futurs objets et la recette native de sélection de fichier ; le périmètre restaurable de bibliothèque est livré sans prétendre restaurer le serveur entier.
 
 Validation finale de cette tranche : 46 tests Flutter et analyse réussis sous WSL et Windows natif ; contrat/fixture JSON vérifiés, 30 tests serveur et convergence HTTP de restauration réussis. APK debug final en 32,7 s ; build Windows final en 23,8 s, lancement et fermeture normale vérifiés. Aucun push, déploiement ou fichier privé versionné. Référence : docs/PRIVATE_BACKUP.md.
+
+## Recherche locale normalisée — 21 octobre 2026
+
+Branche `feat/recherche-normalisee`, basée sur `feat/sauvegarde-restauration`, ADR-030. Recherche principale insensible aux variantes d’accents latins, ligatures, typographie et pleine largeur ; titres, identités, suffixes et commandes non modifiés. Fonction SQLite déterministe exécutée dans l’isolate, pas de migration ni de dépendance supplémentaire. Une recherche vide garde son parcours simple ; les wildcards restent échappés après normalisation.
+
+Quatre tests ajoutés passent, dont des homonymes distincts et des pages disjointes sur 10 000 fiches. Mesure WSL isolée sur 20 requêtes après préchauffage : p95 140,35 ms, maximum 153,43 ms ; RSS observé après mesure 152 256 512 octets. Les recherches restent un parcours local, sans promesse d’index catalogue ou de NFC/translittération Unicode complète. LOC-006 reste IN_PROGRESS pour titres alternatifs et recette native complète. Détails : docs/TITLE_SEARCH.md.
+
+Validation finale : analyse et 50 tests Flutter passent sous WSL puis Windows natif ; 30 tests PostgreSQL et scénario réel HTTP de synchronisation/restauration passent. APK debug en 93,7 s, build Windows en 56,0 s. Premier contrôle de fenêtre non concluant à cinq secondes ; relance séparée concluante en 4 526 ms, fenêtre répondante et fermeture normale code 0. P95 Windows observé avec autres tâches concurrentes : 289,91 ms sur les mêmes 20 requêtes (pas un SLA ni une comparaison calibrée entre OS). Aucun push/déploiement ; recettes natives interactives, catalogue et compte de production restent à réaliser.

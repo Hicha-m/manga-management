@@ -6,6 +6,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:uuid/uuid.dart';
 
 import 'library_entry.dart';
+import 'title_search.dart';
 import '../backup/backup_format.dart';
 
 part 'library_sync.dart';
@@ -133,6 +134,12 @@ CREATE TABLE local_source_binding(namespace TEXT NOT NULL, external_id TEXT NOT 
     return Isolate.run(() {
       final db = sqlite3.open(dbPath);
       try {
+        db.createFunction(
+          functionName: 'manga_search',
+          argumentCount: const AllowedArgumentCount(1),
+          deterministic: true,
+          function: (args) => foldTitleForSearch(args[0] as String? ?? ''),
+        );
         db.execute('PRAGMA foreign_keys=ON');
         db.execute('PRAGMA busy_timeout=5000');
         db.execute('PRAGMA journal_mode=WAL');
@@ -150,25 +157,30 @@ CREATE TABLE local_source_binding(namespace TEXT NOT NULL, external_id TEXT NOT 
     int limit = 50,
   }) {
     if (limit < 1 || limit > 100) throw ArgumentError.value(limit, 'limit');
-    final escaped = query
-        .trim()
+    if (query.length > 300) {
+      throw const FormatException('Recherche limitée à 300 caractères.');
+    }
+    final escaped = foldTitleForSearch(query)
         .replaceAll('\\', '\\\\')
         .replaceAll('%', '\\%')
         .replaceAll('_', '\\_');
     return _run((db) {
       const owner = '(SELECT profile_id FROM local_profile WHERE singleton=1)';
+      final predicate = escaped.isEmpty
+          ? '1=1'
+          : r"manga_search(title) LIKE ? ESCAPE '\'";
       final rows = db.select(
         '''SELECT * FROM local_library_entry
 WHERE profile_id=$owner AND deleted=0 AND (? IS NULL OR position < ?)
- AND title LIKE ? ESCAPE '\\' ORDER BY position DESC LIMIT ?''',
-        [before, before, '%$escaped%', limit + 1],
+ AND $predicate ORDER BY position DESC LIMIT ?''',
+        [before, before, if (escaped.isNotEmpty) '%$escaped%', limit + 1],
       );
       final total =
           db
                   .select(
                     '''SELECT count(*) AS n FROM local_library_entry
-WHERE profile_id=$owner AND deleted=0 AND title LIKE ? ESCAPE '\\' ''',
-                    ['%$escaped%'],
+WHERE profile_id=$owner AND deleted=0 AND $predicate ''',
+                    [if (escaped.isNotEmpty) '%$escaped%'],
                   )
                   .first['n']
               as int;

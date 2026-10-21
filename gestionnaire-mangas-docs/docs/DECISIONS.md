@@ -200,3 +200,9 @@ Date : 21 octobre 2026. Détails d’implémentation agent sous l’autorisation
 Restauration via le pipeline d’import confirmé : anciennes dates en provenance, nouvelles opérations et séquences de l’appareil courant, valeurs existantes conservées sauf sélection. Une fiche de sauvegarde sélectionnée rétablit ses champs complets, y compris NULL ; le CSV sans chapitre reste conservateur. Alias de source multiples conservés ; suppressions/ambiguïtés/révisions périmées demandent une revue. Les jobs archivés restent des données et ne sont pas repris comme commandes. Migration SQLite v4 additive pour leur provenance.
 
 Périmètre et exclusions explicites dans PRIVATE_BACKUP : bibliothèque active et provenance locale, sans restauration du serveur ni de son historique distant. Aucun choix utilisateur supplémentaire de rétention/chiffrement/hébergement n’est inventé.
+
+## ADR-030 — Tolérance de recherche locale sans changement d’identité
+
+Date : 21 octobre 2026. Choix d’implémentation agent pour poursuivre le MVP. Fonction de recherche v1 avec table latine explicite, ligatures, espaces et typographie ; titres originaux préservés, suffixes distinctifs conservés. SQLite appelle la fonction déterministe dans l’isolate du repository, sans migration, nouvel index ou dépendance. Requête bornée et wildcards échappés après normalisation.
+
+Le parcours des titres locaux est mesuré sur 10 000 fiches ; il ne remplace pas le normalizer/index du futur catalogue. Ne jamais utiliser cette forme de recherche comme clé d’œuvre ou décision de fusion. Unicode NFC complet, titres alternatifs et translittération restent distincts. Voir TITLE_SEARCH pour le p95 observé, les tests et les limites.
