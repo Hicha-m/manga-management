@@ -57,9 +57,9 @@ public sealed class EmailTests : IDisposable
         await using var command = Database.Command(connection, sql, values);
         return await command.ExecuteScalarAsync();
     }
-    private async Task<LocalAccountMessage> Message(PasswordInput account, string purpose) =>
-        (await factory.Services.GetRequiredService<LocalAccountMailbox>().Read()).First(m => m.Recipient == account.Email && m.Purpose == purpose);
-    private async Task<LocalAccountMessage> Signup(PasswordInput account)
+    private async Task<AccountEmailMessage> Message(PasswordInput account, string purpose) =>
+        (await factory.Services.GetRequiredService<AccountEmailQueue>().Read()).First(m => m.Recipient == account.Email && m.Purpose == purpose);
+    private async Task<AccountEmailMessage> Signup(PasswordInput account)
     {
         Assert.Equal(HttpStatusCode.Accepted, (await Post("register", account)).StatusCode);
         return await Message(account, AccountEmailService.ConfirmPurpose);
@@ -92,8 +92,8 @@ public sealed class EmailTests : IDisposable
     {
         var account = Account();
         var mail = await Signup(account);
-        Assert.Equal(43, mail.Code!.Length);
-        Assert.True(mail.ExpiresAt > DateTimeOffset.UtcNow.AddHours(23));
+        Assert.Matches("^[0-9]{6}$", mail.Code!);
+        Assert.InRange(mail.ExpiresAt!.Value, DateTimeOffset.UtcNow.AddMinutes(9), DateTimeOffset.UtcNow.AddMinutes(10));
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post("login", account)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Post("email/confirm", new EmailProofInput(account.Email, mail.Code, OwnerPassword))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post("login", account)).StatusCode);
@@ -111,6 +111,7 @@ public sealed class EmailTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await Post("password/reset", new EmailProofInput(a.Email, first.Code, OwnerPassword))).StatusCode);
         await AllowResend(a, AccountEmailService.ConfirmPurpose);
         Assert.Equal(HttpStatusCode.Accepted, (await Post("email/confirmation-request", new EmailRequestInput(a.Email))).StatusCode);
+        Assert.Equal(2L, await Scalar("SELECT count(*) FROM local_account_mail WHERE user_id=(SELECT id FROM app_user WHERE email=@email)", ("email", a.Email)));
         var latest = await Message(a, AccountEmailService.ConfirmPurpose);
         Assert.NotEqual(first.Code, latest.Code);
         Assert.Equal(HttpStatusCode.BadRequest, (await Post("email/confirm", new EmailProofInput(a.Email, first.Code, OwnerPassword))).StatusCode);
@@ -129,7 +130,7 @@ public sealed class EmailTests : IDisposable
         Assert.Equal(HttpStatusCode.Accepted, known.StatusCode); Assert.Equal(known.StatusCode, unknown.StatusCode); Assert.Equal(known.StatusCode, repeated.StatusCode);
         Assert.Equal(await known.Content.ReadAsStringAsync(), await unknown.Content.ReadAsStringAsync());
         Assert.Equal(await known.Content.ReadAsStringAsync(), await repeated.Content.ReadAsStringAsync());
-        Assert.Single((await factory.Services.GetRequiredService<LocalAccountMailbox>().Read()), m => m.Recipient == account.Email && m.Purpose == AccountEmailService.ResetPurpose);
+        Assert.Single((await factory.Services.GetRequiredService<AccountEmailQueue>().Read()), m => m.Recipient == account.Email && m.Purpose == AccountEmailService.ResetPurpose);
         await Login(account);
         Assert.Equal(0, await Scalar("SELECT failed_attempts FROM app_user WHERE email=@email", ("email", account.Email)));
     }
@@ -143,7 +144,7 @@ public sealed class EmailTests : IDisposable
             await AllowResend(account, AccountEmailService.ConfirmPurpose);
             Assert.Equal(HttpStatusCode.Accepted, (await Post("email/confirmation-request", new EmailRequestInput(account.Email))).StatusCode);
         }
-        var messages = (await factory.Services.GetRequiredService<LocalAccountMailbox>().Read()).Where(m => m.Recipient == account.Email).ToList();
+        var messages = (await factory.Services.GetRequiredService<AccountEmailQueue>().Read()).Where(m => m.Recipient == account.Email).ToList();
         Assert.Equal(5, messages.Count);
         Assert.Equal(HttpStatusCode.NoContent, (await Post("email/confirm", new EmailProofInput(account.Email, messages.First().Code, OwnerPassword))).StatusCode);
     }
@@ -155,7 +156,7 @@ public sealed class EmailTests : IDisposable
         var a = await Login(account); var b = await Login(account with { DeviceId = Guid.NewGuid() });
         await Post("password/reset-request", new EmailRequestInput(account.Email));
         var mail = await Message(account, AccountEmailService.ResetPurpose);
-        Assert.True(mail.ExpiresAt < DateTimeOffset.UtcNow.AddMinutes(31));
+        Assert.True(mail.ExpiresAt < DateTimeOffset.UtcNow.AddMinutes(11));
         Assert.Equal(HttpStatusCode.NoContent, (await Post("password/reset", new EmailProofInput(account.Email, mail.Code, NewPassword))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, await Me(a.AccessToken)); Assert.Equal(HttpStatusCode.Unauthorized, await Me(b.AccessToken));
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post("refresh", new RefreshInput(a.RefreshToken))).StatusCode);
@@ -217,7 +218,7 @@ public sealed class EmailTests : IDisposable
         foreach (var account in new[] { pending, google })
         {
             Assert.Equal(HttpStatusCode.Accepted, (await Post("password/reset-request", new EmailRequestInput(account.Email))).StatusCode);
-            Assert.DoesNotContain((await factory.Services.GetRequiredService<LocalAccountMailbox>().Read()), m => m.Recipient == account.Email && m.Purpose == AccountEmailService.ResetPurpose);
+            Assert.DoesNotContain((await factory.Services.GetRequiredService<AccountEmailQueue>().Read()), m => m.Recipient == account.Email && m.Purpose == AccountEmailService.ResetPurpose);
         }
         Assert.Equal(DBNull.Value, await Scalar("SELECT password_hash FROM app_user WHERE email=@email", ("email", google.Email)));
     }
@@ -237,7 +238,7 @@ public sealed class EmailTests : IDisposable
         Assert.Equal(HttpStatusCode.Accepted, duplicate.StatusCode);
         using var restarted = new EmailFactory();
         restarted.CreateClient().Dispose();
-        Assert.Contains(await restarted.Services.GetRequiredService<LocalAccountMailbox>().Read(), m => m.Code == mail.Code);
+        Assert.Contains(await restarted.Services.GetRequiredService<AccountEmailQueue>().Read(), m => m.Code == mail.Code);
     }
 
     [Fact]
@@ -265,6 +266,46 @@ public sealed class EmailTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post("login", account with { Password = NewPassword })).StatusCode);
         response = await Post("password/reset-request", new EmailRequestInput(account.Email));
         Matches("Accepted", JsonNode.Parse(await response.Content.ReadAsStringAsync()));
+    }
+
+    [Fact]
+    public async Task Five_wrong_codes_invalidate_the_proof_and_resend_is_required()
+    {
+        var account = Account(); var mail = await Signup(account);
+        var wrong = mail.Code == "000000" ? "000001" : "000000";
+        for (var attempt = 0; attempt < 5; attempt++)
+            Assert.Equal(HttpStatusCode.BadRequest, (await Post("email/confirm", new EmailProofInput(account.Email, wrong, OwnerPassword))).StatusCode);
+        Assert.Equal(5, await Scalar("SELECT failed_attempts FROM account_email_token WHERE user_id=(SELECT id FROM app_user WHERE email=@email)", ("email", account.Email)));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Post("email/confirm", new EmailProofInput(account.Email, mail.Code, OwnerPassword))).StatusCode);
+        await AllowResend(account, AccountEmailService.ConfirmPurpose);
+        await Post("email/confirmation-request", new EmailRequestInput(account.Email));
+        var fresh = await Message(account, AccountEmailService.ConfirmPurpose);
+        Assert.Equal(HttpStatusCode.NoContent, (await Post("email/confirm", new EmailProofInput(account.Email, fresh.Code, OwnerPassword))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Concurrent_wrong_codes_cannot_exceed_the_five_attempt_budget()
+    {
+        var account = Account(); var mail = await Signup(account);
+        var wrong = mail.Code == "000000" ? "000001" : "000000";
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Post("email/confirm", new EmailProofInput(account.Email, wrong, OwnerPassword))));
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode));
+        Assert.Equal(5, await Scalar("SELECT failed_attempts FROM account_email_token WHERE user_id=(SELECT id FROM app_user WHERE email=@email)", ("email", account.Email)));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Post("email/confirm", new EmailProofInput(account.Email, mail.Code, OwnerPassword))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Email_IP_quota_is_shared_between_addresses_and_cannot_be_bypassed_with_forwarded_headers()
+    {
+        for (var i = 0; i < 20; i++)
+        {
+            client.DefaultRequestHeaders.Remove("X-Forwarded-For");
+            client.DefaultRequestHeaders.Add("X-Forwarded-For", $"192.0.2.{i + 1}");
+            Assert.Equal(HttpStatusCode.Accepted, (await Post("password/reset-request", new EmailRequestInput(Account().Email))).StatusCode);
+        }
+        var limited = await Post("email/confirmation-request", new EmailRequestInput(Account().Email));
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.NotNull(limited.Headers.RetryAfter);
     }
 
     [Fact]

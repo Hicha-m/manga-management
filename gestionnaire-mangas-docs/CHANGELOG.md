@@ -71,3 +71,11 @@ Les prochaines versions devront mentionner les composants réellement développ�
 - Connexion e-mail au serveur de développement, jetons dans le coffre plateforme, bibliothèques isolées par compte et serveur.
 - Synchronisation hors ligne/reprise, migration conservatrice et historique paginé. Vingt-et-un tests Flutter locaux et un scénario connecté réel avec deux bases SQLite et perte de réponse validés.
 - Google natif, confirmation e-mail, imports et recette de deux appareils physiques restent à terminer.
+
+## 21 octobre 2026 — Envoi d’e-mails configurable
+
+- Activation/désactivation par variable, transports SMTP (Mailpit local sans clé) et premier adaptateur API Resend ; aucun fournisseur final ni VPS configuré.
+- File protégée transactionnelle avec reprise bornée et idempotence API ; SMTP au moins une fois, doublon possible après perte d’accusé.
+- Codes à six chiffres, dix minutes, cinq essais, hash protégé par clé serveur hors DB/dépôt, quotas adresse/IP et invalidation après usage.
+- Migration serveur 004 additive invalidant les anciennes preuves ; comptes et bibliothèque conservés. Mettre à jour clients et serveur ensemble.
+- Interface Flutter adaptée, profil Compose Mailpit optionnel et recette automatisée Kestrel/SMTP/Mailpit. Résultats, commandes et limites : EMAIL_ACCOUNTS et TASKS.

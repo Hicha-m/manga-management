@@ -212,3 +212,11 @@ Le parcours des titres locaux est mesuré sur 10 000 fiches ; il ne remplace pas
 Date : 21 octobre 2026. L’utilisateur reporte explicitement le choix du service d’envoi et du domaine et autorise le développement local. Choix d’implémentation agent : boîte de messages protégés via Data Protection et lecture CLI explicite, réservée à Development, sans endpoint de lecture ni envoi réseau. Mode désactivé par défaut ; transport externe futur à implémenter, aucune configuration de production inventée.
 
 Confirmation et récupération par codes aléatoires hachés, expirants et à usage unique ; quotas génériques, mot de passe choisi à la confirmation et révocation atomique des sessions. Aucun ajout implicite de mot de passe à Google. L’UI attend la preuve puis propose une connexion manuelle. Détails, limites et procédure dans EMAIL_ACCOUNTS.md ; SYN-002 reste IN_PROGRESS pour le compte de production et Google natif.
+
+## ADR-032 — Envoi configurable et recette Mailpit sans clé réelle
+
+Date : 21 octobre 2026. Besoin confirmé : développement entièrement local, VPS en fin de projet, interrupteur d’envoi, test SMTP avec Mailpit et tests automatisés sans clé réelle. Codes à six chiffres, dix minutes et cinq essais, délai de renvoi, quotas adresse/IP, expiration et invalidation après usage.
+
+Choix d’implémentation agent : `Identity__EmailEnabled` prioritaire sur le mode, SMTP via MailKit 4.17.0, API Resend comme premier adaptateur révisable (pas de fournisseur final imposé), file transactionnelle PostgreSQL protégée avec Data Protection et reprise bornée. Hash de code protégé avec contexte par preuve et clés serveur hors DB/dépôt, plutôt qu’un simple hash de six chiffres. LocalMailbox conservée en Development ; pas de relais Mailpit ni d’envoi externe dans les tests.
+
+Migration 004 additive, anciennes preuves invalidées ; clients et serveur mis à jour ensemble. SMTP au moins une fois, doublon d’accusé perdu possible ; API avec idempotence stable. Clés et domaine réels seront configurés par l’utilisateur, jamais communiqués à l’agent. Voir EMAIL_ACCOUNTS.md pour variables, tests, rétention et limites. Cette décision fait évoluer le périmètre local d’ADR-031 ; l’exposition publique reste différée.

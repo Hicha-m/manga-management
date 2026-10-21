@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using MangaManagement.Contracts;
 using MangaManagement.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -6,7 +7,7 @@ using Npgsql;
 
 namespace MangaManagement.Identity;
 
-public sealed class AccountEmailService(Database database, LocalAccountMailbox mailbox)
+public sealed class AccountEmailService(Database database, AccountEmailQueue mailbox, EmailCodeProtection codes)
 {
     public const string ConfirmPurpose = "CONFIRM_EMAIL";
     public const string ResetPurpose = "RESET_PASSWORD";
@@ -79,19 +80,31 @@ public sealed class AccountEmailService(Database database, LocalAccountMailbox m
         }
         // Recovery cannot silently add a password to a Google-only identity or verify a pending signup.
         if (!hasPassword || (purpose == ConfirmPurpose ? verified : !verified)) return;
-        var code = IdentityService.Secret();
-        var expires = DateTimeOffset.UtcNow.Add(purpose == ConfirmPurpose ? TimeSpan.FromHours(24) : TimeSpan.FromMinutes(30));
+        var code = RandomNumberGenerator.GetInt32(1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+        // Avoid reusing any still-unexpired digits for this account/action, even
+        // after invalidation: an old message must not become the newest proof.
+        var previous = new List<(string Id, string Hash)>();
+        await using (var existing = Database.Command(connection, """
+            SELECT token_hash,protected_code_hash FROM account_email_token
+            WHERE user_id=@user AND purpose=@purpose AND expires_at>now() AND protected_code_hash IS NOT NULL
+            """, ("user", user), ("purpose", purpose)))
+        await using (var reader = await existing.ExecuteReaderAsync(ct))
+            while (await reader.ReadAsync(ct)) previous.Add((reader.GetString(0), reader.GetString(1)));
+        while (previous.Any(proof => codes.Matches(proof.Id, proof.Hash, code)))
+            code = RandomNumberGenerator.GetInt32(1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+        var proofId = IdentityService.Hash(IdentityService.Secret());
+        var expires = DateTimeOffset.UtcNow.AddMinutes(10);
         await using (var invalidate = Database.Command(connection,
             "UPDATE account_email_token SET consumed_at=now() WHERE user_id=@user AND purpose=@purpose AND consumed_at IS NULL", ("user", user), ("purpose", purpose)))
             await invalidate.ExecuteNonQueryAsync(ct);
         await using (var insert = Database.Command(connection, """
-            INSERT INTO account_email_token(token_hash,user_id,purpose,credential_version,expires_at)
-            VALUES(@hash,@user,@purpose,@version,@expires)
-            """, ("hash", IdentityService.Hash(code)), ("user", user), ("purpose", purpose), ("version", version), ("expires", expires)))
+            INSERT INTO account_email_token(token_hash,user_id,purpose,credential_version,expires_at,protected_code_hash)
+            VALUES(@hash,@user,@purpose,@version,@expires,@protected)
+            """, ("hash", proofId), ("protected", codes.Protect(proofId, code)), ("user", user), ("purpose", purpose), ("version", version), ("expires", expires)))
             await insert.ExecuteNonQueryAsync(ct);
         await mailbox.Queue(connection, user, new(recipient, purpose, code, expires,
             purpose == ConfirmPurpose ? "Dans l’application, confirmez votre adresse avec le dernier code et choisissez votre mot de passe." :
-            "Dans l’application, réinitialisez votre mot de passe avec le dernier code. Si vous n’avez rien demandé, ignorez ce message."), ct);
+            "Dans l’application, réinitialisez votre mot de passe avec le dernier code. Si vous n’avez rien demandé, ignorez ce message.", proofId), ct);
     }
 
     public async Task Complete(EmailProofInput input, string purpose, CancellationToken ct)
@@ -99,8 +112,7 @@ public sealed class AccountEmailService(Database database, LocalAccountMailbox m
         mailbox.EnsureEnabled();
         var email = IdentityService.Email(input.Email);
         IdentityService.Password(input.NewPassword);
-        if (input.Code is null || input.Code.Length != 43) throw InvalidProof();
-        var hash = IdentityService.Hash(input.Code);
+        if (input.Code is null || input.Code.Length != 6 || input.Code.Any(c => c is < '0' or > '9')) throw InvalidProof();
         // Hash for every structurally valid attempt, not only a known account.
         var passwordHash = hasher.HashPassword(hashContext, input.NewPassword!);
         await using var connection = await database.Open(ct);
@@ -118,12 +130,32 @@ public sealed class AccountEmailService(Database database, LocalAccountMailbox m
             user = reader.GetGuid(0); recipient = reader.GetString(1); verified = reader.GetBoolean(2); hasPassword = reader.GetBoolean(3); version = reader.GetInt64(4);
         }
         if (!hasPassword || (purpose == ConfirmPurpose ? verified : !verified)) throw InvalidProof();
-        await using (var consume = Database.Command(connection, """
-            UPDATE account_email_token SET consumed_at=now()
-            WHERE token_hash=@hash AND user_id=@user AND purpose=@purpose AND credential_version=@version
-              AND expires_at>now() AND consumed_at IS NULL RETURNING user_id
-            """, ("hash", hash), ("user", user), ("purpose", purpose), ("version", version)))
-            if (await consume.ExecuteScalarAsync(ct) is null) throw InvalidProof();
+        string proofId, protectedHash;
+        await using (var proof = Database.Command(connection, """
+            SELECT token_hash,protected_code_hash FROM account_email_token
+            WHERE user_id=@user AND purpose=@purpose AND credential_version=@version
+              AND expires_at>now() AND consumed_at IS NULL AND failed_attempts<5 AND protected_code_hash IS NOT NULL
+            ORDER BY created_at DESC LIMIT 1 FOR UPDATE
+            """, ("user", user), ("purpose", purpose), ("version", version)))
+        await using (var reader = await proof.ExecuteReaderAsync(ct))
+        {
+            if (!await reader.ReadAsync(ct)) throw InvalidProof();
+            proofId = reader.GetString(0); protectedHash = reader.GetString(1);
+        }
+        if (!codes.Matches(proofId, protectedHash, input.Code))
+        {
+            await using var failed = Database.Command(connection, """
+                UPDATE account_email_token SET failed_attempts=failed_attempts+1,
+                  consumed_at=CASE WHEN failed_attempts+1>=5 THEN now() ELSE consumed_at END WHERE token_hash=@id
+                """, ("id", proofId));
+            await failed.ExecuteNonQueryAsync(ct);
+            // Persist the attempt even though the HTTP response is an error.
+            await transaction.CommitAsync(ct);
+            throw InvalidProof();
+        }
+        await using (var consume = Database.Command(connection,
+            "UPDATE account_email_token SET consumed_at=now() WHERE token_hash=@id", ("id", proofId)))
+            await consume.ExecuteNonQueryAsync(ct);
         await using (var update = Database.Command(connection, """
             UPDATE app_user SET password_hash=@hash,email_verified=true,credential_version=credential_version+1,
               failed_attempts=0,locked_until=NULL WHERE id=@user;

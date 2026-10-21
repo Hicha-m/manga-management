@@ -5,8 +5,12 @@ namespace MangaManagement.Identity;
 public sealed class IdentitySettings
 {
     public bool AllowUnverifiedEmail { get; init; }
+    public bool? EmailEnabled { get; init; }
     public string EmailDelivery { get; init; } = "Disabled";
-    public bool LocalMailboxEnabled => EmailDelivery == "LocalMailbox";
+    public bool EmailActionsEnabled => EmailEnabled != false && EmailDelivery != "Disabled";
+    public bool LocalMailboxEnabled => EmailActionsEnabled && EmailDelivery == "LocalMailbox";
+    public string DeliveryMode => !EmailActionsEnabled ? "disabled" : LocalMailboxEnabled ? "local_mailbox" : EmailDelivery.ToLowerInvariant();
+    public EmailTransportSettings EmailTransport { get; init; } = new();
     public string[] GoogleClientIds { get; init; } = [];
     public const int AccessMinutes = 15;
     public const int RefreshDays = 30;
@@ -15,10 +19,14 @@ public sealed class IdentitySettings
     public static (IdentitySettings Settings, NpgsqlDataSource Source) Load(IConfiguration configuration, bool development)
     {
         var settings = configuration.GetSection("Identity").Get<IdentitySettings>() ?? new();
-        if (settings.EmailDelivery is not ("Disabled" or "LocalMailbox"))
-            throw new InvalidOperationException("Only Disabled or LocalMailbox email delivery is currently supported.");
+        if (settings.EmailDelivery is not ("Disabled" or "LocalMailbox" or "Smtp" or "Resend"))
+            throw new InvalidOperationException("Unknown email delivery mode.");
+        if (settings.EmailEnabled == true && settings.EmailDelivery == "Disabled")
+            throw new InvalidOperationException("Select an email delivery mode when email is enabled.");
         if (settings.LocalMailboxEnabled && !development)
             throw new InvalidOperationException("Local email mailbox is restricted to Development.");
+        if (settings.EmailActionsEnabled && !settings.LocalMailboxEnabled)
+            settings.EmailTransport.Validate(settings.EmailDelivery, development);
         if (settings.AllowUnverifiedEmail && !development)
             throw new InvalidOperationException("Unverified email login is restricted to Development.");
         if (settings.GoogleClientIds.Any(string.IsNullOrWhiteSpace))

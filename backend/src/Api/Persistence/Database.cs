@@ -49,7 +49,7 @@ public sealed class Database(NpgsqlDataSource source)
     public async Task<bool> Ready(CancellationToken ct)
     {
         await using var connection = await Open(ct);
-        await using var command = Command(connection, "SELECT EXISTS (SELECT 1 FROM schema_migration WHERE name LIKE '%.003_email_actions.sql')");
+        await using var command = Command(connection, "SELECT EXISTS (SELECT 1 FROM schema_migration WHERE name LIKE '%.004_email_delivery.sql')");
         return await command.ExecuteScalarAsync(ct) is true;
     }
 }

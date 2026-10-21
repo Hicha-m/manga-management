@@ -24,8 +24,13 @@ builder.Services.AddSingleton<Database>();
 builder.Services.AddSingleton<SyncService>();
 builder.Services.AddSingleton<IdentityService>();
 builder.Services.AddDataProtection().SetApplicationName("manga-management.local-mail.v1");
-builder.Services.AddSingleton<LocalAccountMailbox>();
+builder.Services.AddSingleton<AccountEmailQueue>();
 builder.Services.AddSingleton<AccountEmailService>();
+builder.Services.AddSingleton<EmailCodeProtection>();
+builder.Services.AddHttpClient("account-email", client => client.Timeout = TimeSpan.FromSeconds(15))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<AccountEmailTransport>();
+builder.Services.AddHostedService<AccountEmailDispatcher>();
 builder.Services.AddSingleton<IGoogleIdentityVerifier, GoogleIdentityVerifier>();
 builder.Services.AddAuthentication(SessionAuthentication.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, SessionAuthentication>(SessionAuthentication.SchemeName, _ => { });
@@ -40,10 +45,19 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0,
             AutoReplenishment = true
         }));
+    options.AddPolicy("email", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(10),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
     options.OnRejected = async (context, _) =>
     {
-        context.HttpContext.Response.Headers.RetryAfter = "60";
-        await ApiErrors.Write(context.HttpContext, 429, "RATE_LIMITED", "Réessaie dans une minute.");
+        var seconds = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retry) ? Math.Ceiling(retry.TotalSeconds) : 60;
+        context.HttpContext.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        await ApiErrors.Write(context.HttpContext, 429, "RATE_LIMITED", "Trop de demandes. Réessayez après le délai indiqué.");
     };
 });
 
@@ -57,7 +71,7 @@ if (args.Contains("--migrate", StringComparer.Ordinal))
 
 if (args.Contains("--local-mailbox", StringComparer.Ordinal))
 {
-    var messages = await app.Services.GetRequiredService<LocalAccountMailbox>().Read();
+    var messages = await app.Services.GetRequiredService<AccountEmailQueue>().Read();
     Console.WriteLine(JsonSerializer.Serialize(messages, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, WriteIndented = true }));
     return;
 }
@@ -121,10 +135,10 @@ api.MapGet("/capabilities", (IdentitySettings settings) => new
     ApiVersion = 1,
     SyncEnabled = true,
     SyncSchemaVersion = 1,
-    PasswordRegistrationEnabled = settings.AllowUnverifiedEmail || settings.LocalMailboxEnabled,
+    PasswordRegistrationEnabled = settings.AllowUnverifiedEmail || settings.EmailActionsEnabled,
     EmailVerificationRequired = !settings.AllowUnverifiedEmail,
-    EmailActionsEnabled = settings.LocalMailboxEnabled,
-    EmailDeliveryMode = settings.LocalMailboxEnabled ? "local_mailbox" : "disabled",
+    EmailActionsEnabled = settings.EmailActionsEnabled,
+    EmailDeliveryMode = settings.DeliveryMode,
     GoogleEnabled = settings.GoogleClientIds.Length > 0,
     AccessTokenSeconds = IdentitySettings.AccessMinutes * 60,
     MaxRequestBytes = 128 * 1024,
@@ -134,29 +148,29 @@ var auth = api.MapGroup("/auth");
 auth.MapPost("/register", async (PasswordInput input, IdentityService identity, IdentitySettings settings, CancellationToken ct) =>
 {
     await identity.Register(input, ct);
-    return Results.Json(new { Message = "Si le compte est éligible, les instructions de confirmation sont disponibles par e-mail.", VerificationRequired = !settings.AllowUnverifiedEmail, DeliveryMode = settings.LocalMailboxEnabled ? "local_mailbox" : "disabled" }, statusCode: 202);
-});
+    return Results.Json(new { Message = "Si le compte est éligible, les instructions de confirmation sont disponibles par e-mail.", VerificationRequired = !settings.AllowUnverifiedEmail, DeliveryMode = settings.DeliveryMode }, statusCode: 202);
+}).RequireRateLimiting("email");
 auth.MapPost("/login", async (PasswordInput input, IdentityService identity, CancellationToken ct) => await identity.Login(input, ct));
 auth.MapPost("/email/confirmation-request", async (EmailRequestInput input, AccountEmailService email, CancellationToken ct) =>
 {
     await email.Request(input.Email, AccountEmailService.ConfirmPurpose, ct);
     return Results.Json(new { Message = "Si le compte est éligible, les instructions sont disponibles par e-mail." }, statusCode: 202);
-});
+}).RequireRateLimiting("email");
 auth.MapPost("/email/confirm", async (EmailProofInput input, AccountEmailService email, CancellationToken ct) =>
 {
     await email.Complete(input, AccountEmailService.ConfirmPurpose, ct);
     return Results.NoContent();
-});
+}).RequireRateLimiting("email");
 auth.MapPost("/password/reset-request", async (EmailRequestInput input, AccountEmailService email, CancellationToken ct) =>
 {
     await email.Request(input.Email, AccountEmailService.ResetPurpose, ct);
     return Results.Json(new { Message = "Si le compte est éligible, les instructions sont disponibles par e-mail." }, statusCode: 202);
-});
+}).RequireRateLimiting("email");
 auth.MapPost("/password/reset", async (EmailProofInput input, AccountEmailService email, CancellationToken ct) =>
 {
     await email.Complete(input, AccountEmailService.ResetPurpose, ct);
     return Results.NoContent();
-});
+}).RequireRateLimiting("email");
 auth.MapPost("/refresh", async (RefreshInput input, IdentityService identity, CancellationToken ct) => await identity.Refresh(input.RefreshToken, ct));
 auth.MapPost("/google/challenge", async (IdentityService identity, CancellationToken ct) => await identity.GoogleChallenge(ct));
 auth.MapPost("/google", async (GoogleInput input, IdentityService identity, CancellationToken ct) => await identity.GoogleLogin(input, ct));

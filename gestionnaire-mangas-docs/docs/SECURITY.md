@@ -8,7 +8,7 @@ Le nom `/internal` ne protège pas une route. Chaque route impose identité, sco
 
 ## Identité
 
-Méthodes confirmées le 20 octobre 2026 : e-mail + mot de passe et connexion Google (ADR-021). Récupération de compte et liaison des identités restent à définir. Pour le mot de passe : hash adaptatif via bibliothèque éprouvée, pas SHA-256 simple. Access tokens courts et refresh rotation/révocation ; stockage refresh hashé serveur et sécurisé client. Email/erreurs d'auth ne doivent pas permettre énumération facile. Limiter tentatives et demandes de récupération.
+Méthodes confirmées le 20 octobre 2026 : e-mail + mot de passe et connexion Google (ADR-021). Récupération par code de six chiffres livrée ; liaison des identités reste à définir. Pour le mot de passe : hash adaptatif via bibliothèque éprouvée, pas SHA-256 simple. Access tokens courts et refresh rotation/révocation ; stockage refresh hashé serveur et sécurisé client. Email/erreurs d'auth ne doivent pas permettre énumération facile. Limiter tentatives et demandes de récupération.
 
 Déconnexion : arrêter sync et isoler profil local. Déconnecter un tracker révoque/supprime credentials correspondants, pas toute la bibliothèque. Changer de compte n'envoie aucune outbox de l'ancien au nouveau.
 
@@ -66,6 +66,6 @@ Tests compte A/B sur toutes ressources privées, worker vs USER, input dépassan
 
 ## Périmètre livré du socle serveur
 
-ADR-025 : PasswordHasher ASP.NET Core, jetons opaques aléatoires et hashés en base, rotation à usage unique du refresh, révocation immédiate de session/appareil. L’inscription e-mail sans confirmation est uniquement de développement, refusée en production ; confirmation/récupération restent à livrer. Google utilise la validation officielle des ID tokens et un nonce serveur à usage unique ; aucun auto-link par adresse. La liaison et le parcours natif Flutter restent à implémenter, aucune recette Google réelle effectuée.
+ADR-025 : PasswordHasher ASP.NET Core, jetons opaques aléatoires et hashés en base, rotation à usage unique du refresh, révocation immédiate de session/appareil. L’inscription e-mail sans confirmation est uniquement de développement, refusée en production ; confirmation/récupération sont livrées, avec SMTP/API et recette Mailpit sans clé réelle (ADR-032). Google utilise la validation officielle des ID tokens et un nonce serveur à usage unique ; aucun auto-link par adresse. La liaison et le parcours natif Flutter restent à implémenter, aucune recette Google réelle effectuée.
 
-Le serveur exige HTTPS et PostgreSQL TLS vérifié hors Development. Aucune publication effectuée ; compte SQL runtime limité, reverse proxy/TLS, purge des sessions, récupération e-mail et audit d’exposition restent à préparer. La limite API actuelle (60/min/IP/instance) est un premier garde-fou, pas une preuve de résistance sous charge.
+Le serveur exige HTTPS et PostgreSQL TLS vérifié hors Development. Aucune publication effectuée ; compte SQL runtime limité, reverse proxy/TLS, purge des sessions, configuration/délivrabilité e-mail réelle et audit d’exposition restent à préparer. Les limites HTTP actuelles (preuve/inscription : 20/10 min/IP ; autres routes : 60/min/IP/instance) est un premier garde-fou, pas une preuve de résistance sous charge.

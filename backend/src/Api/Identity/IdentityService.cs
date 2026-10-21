@@ -42,13 +42,13 @@ public sealed class IdentityService(Database database, IdentitySettings settings
         var email = Email(input.Email);
         Password(input.Password);
         Device(input);
-        // No external delivery is configured; explicit local mailbox supports verified development accounts.
-        if (!settings.AllowUnverifiedEmail && !settings.LocalMailboxEnabled)
+        // Verified signup needs an enabled transport; the unverified shortcut remains Development-only.
+        if (!settings.AllowUnverifiedEmail && !settings.EmailActionsEnabled)
             throw new ApiFailure(503, "EMAIL_REGISTRATION_UNAVAILABLE", "L’inscription par e-mail n’est pas encore disponible sur ce serveur.");
         var hash = hasher.HashPassword(hashContext, input.Password!);
         await using var connection = await database.Open(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
-        if (settings.LocalMailboxEnabled) await AccountEmailService.LockAddress(connection, email, ct);
+        if (settings.EmailActionsEnabled) await AccountEmailService.LockAddress(connection, email, ct);
         await using var command = Database.Command(connection, """
             INSERT INTO app_user(id,email,normalized_email,password_hash)
             VALUES (@id,@email,@normalized,@hash) ON CONFLICT(normalized_email) DO NOTHING RETURNING id
@@ -58,7 +58,7 @@ public sealed class IdentityService(Database database, IdentitySettings settings
             await using var state = Database.Command(connection, "INSERT INTO user_sync_state(user_id) VALUES (@id)", ("id", id));
             await state.ExecuteNonQueryAsync(ct);
         }
-        if (settings.LocalMailboxEnabled) await emailActions.RequestInsideTransaction(connection, email, AccountEmailService.ConfirmPurpose, ct);
+        if (settings.EmailActionsEnabled) await emailActions.RequestInsideTransaction(connection, email, AccountEmailService.ConfirmPurpose, ct);
         await transaction.CommitAsync(ct);
         // Same response for new and existing emails; login is a separate action.
     }

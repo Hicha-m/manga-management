@@ -25,7 +25,7 @@ class _Vault implements SessionVault {
 }
 
 const _password = 'Synthetic owner password 2026!';
-final _code = 'a' * 43;
+const _code = '012345';
 
 Future<void> enter(WidgetTester tester, String field, String value) async {
   final finder = find.byKey(Key(field));
@@ -181,6 +181,13 @@ void main() {
             .readOnly,
         isTrue,
       );
+      await enter(tester, 'account-code', '12x456');
+      await submit(tester);
+      expect(
+        find.text('Saisissez les 6 chiffres du code reçu.'),
+        findsOneWidget,
+      );
+      expect(requests.length, 1);
       await enter(tester, 'account-code', _code);
       await submit(tester);
       expect(

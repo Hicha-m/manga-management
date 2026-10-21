@@ -83,12 +83,14 @@ class _AccountDialogState extends State<AccountDialog> {
     });
   }
 
-  void _prepare(_Step step, ApiConnection api) {
+  void _prepare(_Step step, ApiConnection api, {String? deliveryMode}) {
     _step = step;
     _proofServer = api.base.toString();
     _proofEmail = _email.text.trim();
     _code.clear();
-    _notice = 'Si le compte est éligible, le dernier code est disponible dans la boîte de test locale du serveur. Aucun e-mail réel n’est envoyé.';
+    _notice = deliveryMode == 'local_mailbox'
+        ? 'Si le compte est éligible, le code à 6 chiffres est disponible dans la boîte de test locale du serveur. Il expire après 10 minutes.'
+        : 'Si le compte est éligible, utilisez le code à 6 chiffres du dernier message reçu. Il expire après 10 minutes. Vérifiez aussi les courriers indésirables.';
   }
 
   Future<void> _submit() async {
@@ -107,8 +109,8 @@ class _AccountDialogState extends State<AccountDialog> {
       );
       return;
     }
-    if (_proof && _code.text.trim().length != 43) {
-      setState(() => _error = 'Copiez le code complet reçu dans le message.');
+    if (_proof && !RegExp(r'^[0-9]{6}$').hasMatch(_code.text.trim())) {
+      setState(() => _error = 'Saisissez les 6 chiffres du code reçu.');
       return;
     }
     setState(() {
@@ -149,7 +151,15 @@ class _AccountDialogState extends State<AccountDialog> {
             platform: platform,
           );
           if (response['verification_required'] == true) {
-            if (mounted) setState(() => _prepare(_Step.confirm, api!));
+            if (mounted) {
+              setState(
+                () => _prepare(
+                  _Step.confirm,
+                  api!,
+                  deliveryMode: response['delivery_mode'] as String?,
+                ),
+              );
+            }
           } else {
             await api.login(
               email: _email.text.trim(),
@@ -251,13 +261,15 @@ class _AccountDialogState extends State<AccountDialog> {
                 TextField(
                   key: const Key('account-code'),
                   controller: _code,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
                   enabled: !_busy,
                   obscureText: true,
                   enableSuggestions: false,
                   autocorrect: false,
                   decoration: const InputDecoration(
                     labelText: 'Code reçu',
-                    helperText: 'Copiez le dernier code complet.',
+                    helperText: '6 chiffres · valable 10 minutes.',
                   ),
                 ),
               if (_needsPassword)

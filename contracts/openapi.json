@@ -1087,7 +1087,9 @@
           "email_delivery_mode": {
             "enum": [
               "disabled",
-              "local_mailbox"
+              "local_mailbox",
+              "smtp",
+              "resend"
             ]
           }
         }
@@ -1105,7 +1107,9 @@
           "delivery_mode": {
             "enum": [
               "disabled",
-              "local_mailbox"
+              "local_mailbox",
+              "smtp",
+              "resend"
             ]
           }
         },
@@ -1145,9 +1149,9 @@
           },
           "code": {
             "type": "string",
-            "minLength": 43,
-            "maxLength": 43,
-            "pattern": "^[A-Za-z0-9_-]{43}$"
+            "minLength": 6,
+            "maxLength": 6,
+            "pattern": "^[0-9]{6}$"
           },
           "new_password": {
             "type": "string",

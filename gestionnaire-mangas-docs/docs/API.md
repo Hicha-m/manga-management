@@ -51,7 +51,7 @@ Les valeurs `*-example` illustrent des références, pas des UUID valides. Les f
 
 | Méthode / chemin | Entrée et sortie | Notes |
 | --- | --- | --- |
-| POST `/auth/register` | E-mail/mot de passe/appareil → 202 générique (Development uniquement), puis login séparé | Validation email et politique exacte à décider |
+| POST `/auth/register` | E-mail/mot de passe/appareil → 202 générique, puis preuve et login séparé | Envoi activé requis, sauf raccourci Development |
 | POST `/auth/login` | Credentials → access token, refresh token, expires_in | Rate limit et erreurs non énumérantes |
 | POST `/auth/refresh` | refresh_token → paire renouvelée | Rotation et détection de réutilisation |
 | POST `/auth/logout` | session courante | Révocation |
@@ -62,7 +62,7 @@ Les valeurs `*-example` illustrent des références, pas des UUID valides. Les f
 | POST `/account/exports` | format → job privé | Export complet |
 | DELETE `/account` | confirmation/session récente selon Q05 | Suppression privée contrôlée |
 
-Récupération mot de passe/email de service dépend de Q05 ; ne pas inventer des mails envoyés sans infrastructure.
+Actions livrées : POST `/auth/email/confirmation-request`, `/auth/email/confirm`, `/auth/password/reset-request`, `/auth/password/reset`. Demande par adresse → 202 générique ; preuve par adresse, code de six chiffres et nouveau mot de passe → 204 sans session. Expiration dix minutes, cinq essais ; quotas et transports dans [EMAIL_ACCOUNTS](EMAIL_ACCOUNTS.md). SMTP/Mailpit et API Resend configurables ; réception fournisseur réelle non testée. Le contrat exécutable est `contracts/openapi.json`.
 
 ## Catalogue
 
