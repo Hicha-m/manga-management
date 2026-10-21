@@ -24,7 +24,17 @@ La branche de cette étape est `chore/validation-ci-mvp`, créée depuis `ef62a6
 
 Les derniers passages locaux précédant cette étape avaient réussi : 51 tests serveur PostgreSQL, 55 tests Flutter sous WSL et Windows natif, deux parcours Flutter HTTP, smoke Kestrel/SMTP/Mailpit et builds Windows/Android. Ce sont des preuves locales, consignées dans TASKS ; elles ne sont pas annoncées comme des runs GitHub.
 
-Pour cette préparation : formatage de tous les 26 fichiers Dart du périmètre CI sans changement ; YAML vérifié (trois jobs, événements, permissions, références d’actions épinglées et concurrence Flutter). Les commits référencés de checkout et flutter-action ont été relus sur leurs dépôts officiels. Le statut distant, les liens de runs/jobs, les échecs et leurs corrections seront ajoutés après observation. BAS-004 reste IN_PROGRESS tant que les trois jobs n’ont pas effectivement réussi.
+Pour cette préparation : formatage de tous les 26 fichiers Dart du périmètre CI sans changement ; YAML vérifié (trois jobs, événements, permissions, références d’actions épinglées et concurrence Flutter). Les commits référencés de checkout et flutter-action ont été relus sur leurs dépôts officiels.
+
+Le [premier run GitHub, 39659596327](https://github.com/Hicha-m/manga-management/actions/runs/39659596327), déclenché par le push du commit `bba67f3b3cf544f59ebfcf18bff5eaa7355b0443`, est terminé avec succès le 21 octobre 2026. Les statuts et journaux des trois jobs ont été consultés ; aucune relance ni correction après échec n’a été nécessaire.
+
+| Job distant | Résultat effectivement observé |
+| --- | --- |
+| [Serveur](https://github.com/Hicha-m/manga-management/actions/runs/39659596327/job/119428829836) | Restore/build/formatage réussis ; 51 tests PostgreSQL, migration CLI, readiness Kestrel, endpoint protégé et parcours SMTP/Mailpit réussis |
+| [Android et convergence](https://github.com/Hicha-m/manga-management/actions/runs/39659596327/job/119428829580) | Formatage/analyse réussis ; 55 tests Flutter, 51 tests serveur, deux parcours Flutter HTTP (sync et compte e-mail local), SMTP/Mailpit réussis ; `app-debug.apk` compilé |
+| [Windows](https://github.com/Hicha-m/manga-management/actions/runs/39659596327/job/119428830047) | ATL présent ; analyse et 55 tests Flutter réussis ; `manga_management.exe` debug compilé sur Windows 2022 |
+
+BAS-004 est DONE pour ces contrôles. Ce résultat concerne ce commit précis : un run ultérieur doit être observé séparément. Les builds sont des contrôles de compilation, sans lancement de fenêtre native sur les runners ; aucun artefact n’est publié ni déployé. La protection de branche, les packages de release et la CD ne sont pas configurés par cette étape.
 
 ## Reproduire
 

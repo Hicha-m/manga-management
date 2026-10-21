@@ -29,7 +29,7 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 | BAS-001 IN_PROGRESS | Acter client/API/DB/worker et versions | Q01–Q04/Q15 | ADR avec choix, versions, raisons ; pas de validation inventée |
 | BAS-002 IN_PROGRESS | Initialiser dépôt et arborescence minimale | BAS-001 | Projets compilables, README commands réelles, secrets exclus |
 | BAS-003 DONE | Configuration exemple et validation startup | BAS-002 | Variables documentées ; startup refuse secret manquant en prod |
-| BAS-004 IN_PROGRESS | CI format/analyse/build/tests | BAS-002 | Échec observable, jobs adaptés Windows/Android/.NET |
+| BAS-004 DONE | CI format/analyse/build/tests | BAS-002 | Échec observable, jobs adaptés Windows/Android/.NET |
 | BAS-005 IN_PROGRESS | Contrats versionnés et conventions erreurs | BAS-002 | Schémas API/job/opération validés sur fixtures |
 | BAS-006 TODO | Fixture 10 000 entrées et corpus matching | Aucun | Seed/version/hash ; homonymes, alts, erreurs et progressions |
 | BAS-007 TODO | Prototype budget production 1 Go total | BAS-002/003 | API + DB + ordonnanceur sous charge, RSS/OOM/WAL consignés |
@@ -337,3 +337,9 @@ Le dernier blocage « téléphone verrouillé / restauration cochée non vérifi
 Branche `chore/validation-ci-mvp` depuis `ef62a63`. Destination publique confirmée par l’utilisateur : `Hicha-m/manga-management`, initialement vide ; correction du remote local qui pointait vers un autre projet. Déclenchement manuel ajouté au workflow ; tests Flutter alignés sur `--concurrency=1`, déjà validé localement. Priorités actualisées dans AGENTS et ROADMAP : VPS/envoi d’e-mails externes après le MVP ; prochaine séquence CI → contrôles sync → catalogue/matching → premier tracker.
 
 Contrôles de préparation : formatage des 26 fichiers Dart sans changement, structure YAML des trois jobs/événements/permissions/références épinglées et `git diff --check`. Pas de nouveau résultat de build/test applicatif revendiqué pour ces changements de configuration et documentation. BAS-004 reste IN_PROGRESS jusqu’aux preuves des jobs distants. Suivi : docs/CONTINUOUS_INTEGRATION.md.
+
+## CI distante validée — 21 octobre 2026
+
+BAS-004 passe à DONE : [run GitHub 39659596327](https://github.com/Hicha-m/manga-management/actions/runs/39659596327) du commit `bba67f3` terminé avec les trois jobs en succès, sans relance. Serveur : build/formatage, 51 tests PostgreSQL, migrations/readiness/auth et SMTP/Mailpit réels réussis. Android : formatage/analyse, 55 tests Flutter, 51 tests serveur, les deux parcours Flutter HTTP et SMTP/Mailpit réussis, APK debug compilé. Windows 2022 : analyse, 55 tests Flutter et exécutable debug compilé avec ATL. Journaux et statuts consultés ; liens des jobs dans docs/CONTINUOUS_INTEGRATION.md.
+
+Branche publiée uniquement : `chore/validation-ci-mvp`, sur le dépôt public manga explicitement choisi. Aucun push d’une autre branche, fusion, CD ou déploiement. Le run valide un commit donné ; les publications documentaires suivantes déclenchent leur propre run, dont le résultat n’est pas présumé. Pas de nouvelle recette native sur ces runners. Suite prioritaire : SYN-010 et matrice de synchronisation, puis catalogue/matching et premier tracker vérifié. VPS et e-mails externes restent après le MVP.

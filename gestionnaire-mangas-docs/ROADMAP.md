@@ -4,7 +4,7 @@ Statut initial : documentation livrée ; développement non commencé. Les phase
 
 ## Ordre de travail actuel — 21 octobre 2026
 
-1. Observer et corriger la CI distante .NET/Android/Windows sur le dépôt manga confirmé.
+1. CI distante .NET/Android/Windows validée : [premier run réussi](https://github.com/Hicha-m/manga-management/actions/runs/39659596327), BAS-004 DONE. Maintenir ces contrôles pour les incréments suivants.
 2. Terminer la matrice de synchronisation : conflits, horloges incohérentes, reprise et convergence ; conserver les preuves séparées entre tests simulés, HTTP réels et applications natives.
 3. Avancer le catalogue progressif et le matching explicable, puis un premier tracker dont les capacités sont vérifiées.
 
