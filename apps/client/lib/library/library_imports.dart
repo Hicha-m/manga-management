@@ -7,17 +7,33 @@ String _derivedEntry(String namespace, String value) => namespace == 'entry'
         'manga-management:$namespace:$value',
       );
 
+List<MapEntry<String, String>> _importReferences(Map<String, Object?> raw) {
+  final refs = Map<String, String>.from(raw['references'] as Map).entries
+      .toList();
+  final extras = raw['extras'] as Map?;
+  for (final source in extras?['backup_sources'] as List? ?? []) {
+    refs.add(
+      MapEntry(source['namespace'] as String, source['external_id'] as String),
+    );
+  }
+  return refs;
+}
+
 extension LibraryImports on LibraryRepository {
   Future<String> stageImport(
     String hash,
     String format,
-    List<Map<String, Object?>> rows,
-  ) {
+    List<Map<String, Object?>> rows, {
+    List<int>? backupBytes,
+  }) {
     if (rows.length > 20000) {
       throw const FormatException('Import limité à 20 000 lignes.');
     }
     final job = const Uuid().v4();
     return _run((db) {
+      final backup = backupBytes == null
+          ? null
+          : BackupFormat.decode(backupBytes);
       db.execute('BEGIN IMMEDIATE');
       try {
         db.execute('INSERT INTO import_job VALUES(?,?,?,\'PREVIEW\',?,NULL)', [
@@ -26,6 +42,12 @@ extension LibraryImports on LibraryRepository {
           format,
           DateTime.now().toUtc().toIso8601String(),
         ]);
+        if (backup != null) {
+          db.execute(
+            'INSERT OR IGNORE INTO restored_import_provenance VALUES(?,?,?)',
+            [backup.hash, jsonEncode(backup.manifest), backup.provenance],
+          );
+        }
         final newGroups = <String, int>{};
         for (var index = 0; index < rows.length; index++) {
           final raw = Map<String, Object?>.from(rows[index]);
@@ -40,7 +62,7 @@ extension LibraryImports on LibraryRepository {
             problem ??= 'Identifiant interne invalide.';
           }
           final candidates = <String>{};
-          for (final ref in refs.entries) {
+          for (final ref in _importReferences(raw)) {
             final bindings = db.select(
               'SELECT entity_id FROM local_source_binding WHERE namespace=? AND external_id=?',
               [ref.key, ref.value],
@@ -135,7 +157,7 @@ extension LibraryImports on LibraryRepository {
               state,
               problem ??
                   (state == 'EXISTING'
-                      ? 'Existant : chapitre ${found.single['progress_milli'] == null ? "inconnu" : Chapter.fromMilli(found.single['progress_milli'] as int)} ; import : ${raw['progress'] ?? "inconnu"}. Titre et type existants conservés.'
+                      ? 'Existant : chapitre ${found.single['progress_milli'] == null ? "inconnu" : Chapter.fromMilli(found.single['progress_milli'] as int)} ; import : ${raw['progress'] ?? "inconnu"}. ${((raw['extras'] as Map?)?['backup_hash'] != null) ? "La sélection restaure la fiche complète." : "Titre et type existants conservés."}'
                       : null),
             ],
           );
@@ -270,8 +292,8 @@ extension LibraryImports on LibraryRepository {
             jsonDecode(row['raw_json'] as String) as Map,
           );
           final id = row['target_id'] as String;
-          final refs = Map<String, String>.from(raw['references'] as Map);
-          for (final ref in refs.entries) {
+
+          for (final ref in _importReferences(raw)) {
             final binding = db.select(
               'SELECT entity_id FROM local_source_binding WHERE namespace=? AND external_id=?',
               [ref.key, ref.value],
@@ -301,17 +323,20 @@ extension LibraryImports on LibraryRepository {
               'Entrée apparue depuis l’aperçu ; revue nécessaire.',
             );
           }
+          final restoring = (raw['extras'] as Map?)?['backup_hash'] != null;
           final draft = EntryDraft(
-            title: original?.title ?? raw['title'] as String,
+            title: restoring
+                ? raw['title'] as String
+                : original?.title ?? raw['title'] as String,
             type:
-                original?.type ??
+                (restoring ? null : original?.type) ??
                 WorkType.values.firstWhere((v) => v.code == raw['type']),
             status: original != null && raw['source_status'] == null
                 ? original.status
                 : ReadingStatus.values.firstWhere(
                     (v) => v.code == raw['status'],
                   ),
-            progress: original != null && raw['progress'] == null
+            progress: original != null && raw['progress'] == null && !restoring
                 ? original.progress
                 : Chapter.parse(row['effective_progress'] as String? ?? ''),
           );
@@ -327,7 +352,7 @@ extension LibraryImports on LibraryRepository {
             entityId: id,
             modifiedAt: DateTime.parse(header['confirmed_at'] as String),
           );
-          for (final ref in refs.entries) {
+          for (final ref in _importReferences(raw)) {
             db.execute(
               'INSERT OR IGNORE INTO local_source_binding VALUES(?,?,?)',
               [ref.key, ref.value, id],

@@ -1,0 +1,36 @@
+{
+  "format": "manga-management.backup",
+  "manifest": {
+    "schema_version": 1,
+    "exported_at": "2026-01-01T00:00:00Z",
+    "origin": {
+      "kind": "LOCAL"
+    },
+    "scope": "ACTIVE_LIBRARY_WITH_IMPORT_PROVENANCE",
+    "files": [
+      {
+        "name": "library.jsonl",
+        "rows": 2,
+        "bytes": 323,
+        "sha256": "8da7db900ee1f0b3cb2464b72b5c2ac0cd42df7e1d9d5fec787f272cd0b44ddf"
+      },
+      {
+        "name": "sources.jsonl",
+        "rows": 1,
+        "bytes": 95,
+        "sha256": "8688265385a168505b49bdc8f7a8d904b528b2aa5c2186e1f4137c907b6ebfa1"
+      },
+      {
+        "name": "imports.jsonl",
+        "rows": 0,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "files": {
+    "library.jsonl": "{\"id\":\"11111111-1111-4111-8111-111111111111\",\"title\":\"Lecture exemple\",\"type\":\"MANGA\",\"status\":\"READING\",\"progress\":\"12.125\",\"modified_at\":\"2026-01-01T00:00:00Z\"}\n{\"id\":\"22222222-2222-4222-8222-222222222222\",\"title\":\"Chapitre inconnu\",\"type\":\"MANHWA\",\"status\":\"PLANNED\",\"progress\":null,\"modified_at\":\"2026-01-01T00:00:00Z\"}",
+    "sources.jsonl": "{\"namespace\":\"mal_manga\",\"external_id\":\"42\",\"entity_id\":\"11111111-1111-4111-8111-111111111111\"}",
+    "imports.jsonl": ""
+  }
+}

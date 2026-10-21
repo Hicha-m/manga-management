@@ -224,6 +224,7 @@ void main() {
     }
     db.execute('ALTER TABLE local_library_entry DROP COLUMN deleted');
     for (final name in [
+      'restored_import_provenance',
       'import_row',
       'import_job',
       'local_source_binding',

@@ -7,6 +7,7 @@ La stack Flutter/Dart, SQLite locale, ASP.NET Core/C# et PostgreSQL est confirm�
 - [Documentation du projet](gestionnaire-mangas-docs/README.md)
 - [Backlog et état des travaux](gestionnaire-mangas-docs/TASKS.md)
 - [Décisions techniques](gestionnaire-mangas-docs/docs/DECISIONS.md)
+- [Sauvegarder et restaurer la bibliothèque](gestionnaire-mangas-docs/docs/PRIVATE_BACKUP.md)
 
 Premier incrément : bibliothèque locale, ajout et fiche éditable, type et statut, progression exacte (y compris une baisse de 30 à 20), pagination et recherche simple. Voir le [fonctionnement et les vérifications](gestionnaire-mangas-docs/docs/LOCAL_LIBRARY.md).
 

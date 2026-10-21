@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:manga-management:private-backup:v1",
+  "title": "Private portable library backup v1",
+  "description": "UTF-8 JSON, maximum 20 MiB. The client also verifies byte counts, SHA-256, JSONL record schemas and reference integrity before writing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "manifest", "files"],
+  "properties": {
+    "format": {"const": "manga-management.backup"},
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "exported_at", "origin", "scope", "files"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "exported_at": {"type": "string", "format": "date-time"},
+        "scope": {"const": "ACTIVE_LIBRARY_WITH_IMPORT_PROVENANCE"},
+        "origin": {
+          "oneOf": [
+            {"type": "object", "additionalProperties": false, "required": ["kind"], "properties": {"kind": {"const": "LOCAL"}}},
+            {"type": "object", "additionalProperties": false, "required": ["kind", "account_id", "server"], "properties": {"kind": {"const": "ACCOUNT"}, "account_id": {"type": "string", "format": "uuid"}, "server": {"type": "string", "format": "uri"}}}
+          ]
+        },
+        "files": {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["name", "rows", "bytes", "sha256"],
+            "properties": {
+              "name": {"enum": ["library.jsonl", "sources.jsonl", "imports.jsonl"]},
+              "rows": {"type": "integer", "minimum": 0, "maximum": 140000},
+              "bytes": {"type": "integer", "minimum": 0, "maximum": 20971520},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "object", "additionalProperties": false,
+      "required": ["library.jsonl", "sources.jsonl", "imports.jsonl"],
+      "properties": {"library.jsonl": {"type": "string"}, "sources.jsonl": {"type": "string"}, "imports.jsonl": {"type": "string"}}
+    }
+  }
+}

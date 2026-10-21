@@ -45,11 +45,11 @@ class _ImportDialogState extends State<ImportDialog> {
   ImportDocument? _document;
   ImportOptions _options = const ImportOptions();
   String? _job, _error;
-  Map<String, Object?>? _summary;
+  Map<String, Object?>? _summary, _backupManifest;
   List<Map<String, Object?>> _rows = [];
   List<Map<String, Object?>> _jobs = [];
   final List<int> _pages = [0];
-  bool _busy = false, _running = false;
+  bool _busy = false, _running = false, _backupFromOtherSpace = false;
   @override
   void initState() {
     super.initState();
@@ -65,10 +65,18 @@ class _ImportDialogState extends State<ImportDialog> {
     if (_job == null) return;
     final summary = await widget.repository.importSummary(_job!);
     final rows = await widget.repository.importPage(_job!, after: _pages.last);
+    final manifest = await widget.repository.importBackupManifest(_job!);
+    final otherSpace =
+        manifest != null &&
+        !await widget.repository.backupOriginMatches(
+          Map<String, Object?>.from(manifest['origin'] as Map),
+        );
     if (mounted) {
       setState(() {
         _summary = summary;
         _rows = rows;
+        _backupManifest = manifest;
+        _backupFromOtherSpace = otherSpace;
       });
     }
   }
@@ -118,6 +126,11 @@ class _ImportDialogState extends State<ImportDialog> {
     for (final bytes in _files) {
       documents.add(await ImportParser.parse(bytes, options: _options));
     }
+    if (documents.any((d) => d.backupBytes != null) && documents.length != 1) {
+      throw const FormatException(
+        'Restaurez une seule sauvegarde à la fois, sans autre fichier.',
+      );
+    }
     final rows = <ImportRow>[];
     for (final doc in documents) {
       for (final row in doc.rows) {
@@ -151,13 +164,24 @@ class _ImportDialogState extends State<ImportDialog> {
       hash,
       rows,
       columns: documents.length == 1 ? documents.single.columns : [],
+      backupBytes: documents.length == 1 ? documents.single.backupBytes : null,
+      backupManifest: documents.length == 1
+          ? documents.single.backupManifest
+          : null,
     );
+    final otherSpace =
+        document.backupManifest != null &&
+        !await widget.repository.backupOriginMatches(
+          Map<String, Object?>.from(document.backupManifest!['origin'] as Map),
+        );
     final job = await widget.repository.stageImport(
       hash,
       document.format,
       rows.map((r) => r.toJson()).toList(),
+      backupBytes: document.backupBytes,
     );
     _document = document;
+    _backupFromOtherSpace = otherSpace;
     _job = job;
     _pages
       ..clear()
@@ -294,23 +318,28 @@ class _ImportDialogState extends State<ImportDialog> {
     }
   }
 
-  Future<void> _export() async {
+  Future<void> _export({bool backup = false}) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final data = await exportLibraryCsv(widget.repository);
+      final data = backup
+          ? await widget.repository.exportPrivateBackup()
+          : await exportLibraryCsv(widget.repository);
       await FilePicker.saveFile(
-        fileName: 'bibliotheque.csv',
+        fileName: backup
+            ? 'bibliotheque.manga-backup.json'
+            : 'bibliotheque.csv',
         bytes: Uint8List.fromList(utf8.encode(data)),
-        mimeType: 'text/csv',
+        mimeType: backup ? 'application/json' : 'text/csv',
       );
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(
-          () =>
-              _error = 'Export impossible. Vos lectures restent enregistrées.',
+          () => _error = error is FormatException
+              ? error.message
+              : 'Export impossible. Vos lectures restent enregistrées.',
         );
       }
     } finally {
@@ -341,8 +370,7 @@ class _ImportDialogState extends State<ImportDialog> {
         content: SizedBox(
           width: 720,
           height: 540,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: ListView(
             children: [
               Wrap(
                 spacing: 8,
@@ -353,8 +381,14 @@ class _ImportDialogState extends State<ImportDialog> {
                     label: const Text('Choisir des fichiers'),
                   ),
                   TextButton(
-                    onPressed: _busy || _running ? null : _export,
+                    onPressed: _busy || _running ? null : () => _export(),
                     child: const Text('Exporter en CSV'),
+                  ),
+                  TextButton(
+                    onPressed: _busy || _running
+                        ? null
+                        : () => _export(backup: true),
+                    child: const Text('Sauvegarder en JSON'),
                   ),
                 ],
               ),
@@ -363,7 +397,17 @@ class _ImportDialogState extends State<ImportDialog> {
               ),
               if (_error != null) Text(_error!),
               if (_busy || _running) const LinearProgressIndicator(),
-              if (_document != null && preview)
+              if (_backupManifest != null)
+                Text(
+                  'Sauvegarde du ${_backupManifest!['exported_at']} · ${_backupFromOtherSpace
+                      ? 'autre espace ou compte'
+                      : (_backupManifest!['origin'] as Map)['kind'] == 'LOCAL'
+                      ? 'espace local'
+                      : 'compte courant'}. Les lectures existantes restent conservées sauf sélection. Cocher rétablit la fiche complète, y compris un chapitre inconnu. Les entrées supprimées restent protégées. La provenance des anciens imports est conservée sans les relancer.',
+                ),
+              if (_document != null &&
+                  _document!.backupBytes == null &&
+                  preview)
                 SizedBox(
                   height: 110,
                   child: SingleChildScrollView(
@@ -529,78 +573,62 @@ class _ImportDialogState extends State<ImportDialog> {
                 Text(
                   '${_summary!['total']} lignes · ${(_summary!['counts'] as Map).entries.map((e) => '${e.value} ${_label(e.key.toString())}').join(' · ')}',
                 ),
-              if (_summary == null && _jobs.isNotEmpty)
-                Expanded(
-                  child: ListView(
-                    children: [
-                      for (final job in _jobs)
-                        ListTile(
-                          title: Text('${job['format']}'),
-                          subtitle: Text(
-                            '${job['created_at']} · ${_label(job['phase'] as String)}',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () async {
-                            _job = job['id'] as String;
-                            _document = null;
-                            _pages
-                              ..clear()
-                              ..add(0);
-                            await _load();
-                          },
-                        ),
-                    ],
+              if (_summary == null && _jobs.isNotEmpty) ...[
+                for (final job in _jobs)
+                  ListTile(
+                    title: Text('${job['format']}'),
+                    subtitle: Text(
+                      '${job['created_at']} · ${_label(job['phase'] as String)}',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      _job = job['id'] as String;
+                      _document = null;
+                      _pages
+                        ..clear()
+                        ..add(0);
+                      await _load();
+                    },
                   ),
-                )
-              else
-                Expanded(
-                  child: ListView(
-                    children: [
-                      for (final row in _rows)
-                        Builder(
-                          builder: (context) {
-                            final raw =
-                                jsonDecode(row['raw_json'] as String) as Map;
-                            return ListTile(
-                              title: Text(
-                                '${row['row_number']}. ${raw['title']}',
-                              ),
-                              subtitle: Text(
-                                'Chapitre ${raw['progress'] ?? "inconnu"} · ${row['message'] ?? _label(row['state'] as String)}',
-                              ),
-                              leading: preview && row['state'] == 'EXISTING'
-                                  ? Checkbox(
-                                      value: row['selected'] == 1,
-                                      onChanged: _busy
-                                          ? null
-                                          : (selected) async {
-                                              await widget.repository
-                                                  .selectImportRow(
-                                                    _job!,
-                                                    row['row_number'] as int,
-                                                    selected ?? false,
-                                                  );
-                                              await _load();
-                                            },
-                                    )
-                                  : null,
-                              trailing: preview && row['state'] == 'NEW'
-                                  ? TextButton(
-                                      onPressed: _busy
-                                          ? null
-                                          : () => _associate(row),
-                                      child: const Text('Associer'),
-                                    )
-                                  : null,
-                            );
-                          },
+              ] else ...[
+                for (final row in _rows)
+                  Builder(
+                    builder: (context) {
+                      final raw = jsonDecode(row['raw_json'] as String) as Map;
+                      return ListTile(
+                        title: Text('${row['row_number']}. ${raw['title']}'),
+                        subtitle: Text(
+                          'Chapitre ${raw['progress'] ?? "inconnu"} · ${row['message'] ?? _label(row['state'] as String)}',
                         ),
-                    ],
+                        leading: preview && row['state'] == 'EXISTING'
+                            ? Checkbox(
+                                value: row['selected'] == 1,
+                                onChanged: _busy
+                                    ? null
+                                    : (selected) async {
+                                        await widget.repository.selectImportRow(
+                                          _job!,
+                                          row['row_number'] as int,
+                                          selected ?? false,
+                                        );
+                                        await _load();
+                                      },
+                              )
+                            : null,
+                        trailing: preview && row['state'] == 'NEW'
+                            ? TextButton(
+                                onPressed: _busy ? null : () => _associate(row),
+                                child: const Text('Associer'),
+                              )
+                            : null,
+                      );
+                    },
                   ),
-                ),
+              ],
               if (_rows.isNotEmpty)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     TextButton(
                       onPressed: _busy || _running || _pages.length == 1

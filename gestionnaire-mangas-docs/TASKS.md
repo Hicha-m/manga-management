@@ -82,7 +82,7 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 | IMP-004 IN_PROGRESS | Baseline MAX puis replay opérations | IMP-003, SYN-003/008 | Initial 30/50→50, correction ultérieure 20 conservée |
 | IMP-005 IN_PROGRESS | UI progression/bilan/cancel partiel | IMP-003, CAT-006 | App navigable ; lignes déjà appliquées visibles |
 | IMP-006 DONE | Export CSV réversible et sûr tableur | IMP-002 | Escaping, decimals, Unicode, roundtrip |
-| IMP-007 TODO | Export privé structuré et restauration | IMP-006, SYN-002 | Manifest/checksums ; aucun token/autre compte |
+| IMP-007 IN_PROGRESS | Export privé structuré et restauration | IMP-006, SYN-002 | Manifest/checksums ; aucun token/autre compte |
 | IMP-008 IN_PROGRESS | Benchmark import 10 000 lignes | IMP-003–005, BAS-006/007 | Temps/RAM/erreurs/compteurs enregistrés |
 
 ## Sources et trackers — P1/P2
@@ -267,3 +267,11 @@ Branche `chore/ci-mvp`, basée explicitement sur `feat/imports-mvp`. Workflow à
 Branche `docs/verification-windows`, basée sur `chore/ci-mvp`. Après installation d’ATL par l’utilisateur : composant détecté via vswhere ; Flutter Windows 3.47.7 / Dart 3.13.5, dépendances verrouillées, analyse sans problème et 35 tests réussis. Import synthétique de 10 000 lignes en 10 251 ms, SQLite 21 848 064 octets et RSS observé après traitement 180 903 936 octets (pas de pic/p95). Compilation Windows debug réussie en 86,2 s ; fenêtre présente et répondante après cinq secondes, fermeture normale code 0. Avertissements MSB8029 liés à la copie temporaire, sans erreur ATL.
 
 L’ancien statut de blocage décrit les essais précédents et est remplacé par cette vérification ; aucun code applicatif modifié. Détails et chemin de l’exécutable dans docs/DEVELOPMENT_SETUP.md. Le coffre natif, les dialogues de fichiers et la convergence réelle Windows/Android restent à exercer ; la CI distante n’a pas été déclenchée et BAS-004 reste IN_PROGRESS.
+
+## Sauvegarde privée restaurable — 21 octobre 2026
+
+Branche `feat/sauvegarde-restauration`, basée explicitement sur `docs/verification-windows`, ADR-029. Export JSON v1 en instantané de lecture, manifeste SHA-256/compteurs, bibliothèque active, références de sources et provenance d’import. Restauration via aperçu/choix, identité conservée, références multiples, migration locale v4 et opérations nouvelles sur l’appareil courant ; aucun token ou ancienne séquence exporté/rejoué. Protection des suppressions et des éditions intervenues après l’aperçu. Le journal archivé ne relance pas les anciens imports.
+
+Dix tests de sauvegarde SQLite passent, y compris reprise de 10 000 fiches et rollback du lot ; le test HTTP connecté à deux SQLite et les 30 tests serveur passent. Le nouveau test de prévisualisation sur téléphone a détecté un débordement : dialogue rendu défilable et pagination adaptable. Les résultats finaux et limites sont consignés dans docs/PRIVATE_BACKUP.md. IMP-007 reste IN_PROGRESS pour l’archive privée complète comprenant l’historique distant/futurs objets et la recette native de sélection de fichier ; le périmètre restaurable de bibliothèque est livré sans prétendre restaurer le serveur entier.
+
+Validation finale de cette tranche : 46 tests Flutter et analyse réussis sous WSL et Windows natif ; contrat/fixture JSON vérifiés, 30 tests serveur et convergence HTTP de restauration réussis. APK debug final en 32,7 s ; build Windows final en 23,8 s, lancement et fermeture normale vérifiés. Aucun push, déploiement ou fichier privé versionné. Référence : docs/PRIVATE_BACKUP.md.

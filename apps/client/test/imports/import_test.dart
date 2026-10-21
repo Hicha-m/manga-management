@@ -277,6 +277,7 @@ void main() {
             .select('SELECT payload_json FROM outbox_operation')
             .single['payload_json'];
         for (final table in [
+          'restored_import_provenance',
           'import_row',
           'import_job',
           'local_source_binding',
@@ -289,7 +290,7 @@ void main() {
         expect((await repo.page()).entries.single.progress.toString(), '30');
         final check = sqlite3.open(path);
         try {
-          expect(check.userVersion, 3);
+          expect(check.userVersion, 4);
           expect(
             check
                 .select('SELECT payload_json FROM outbox_operation')

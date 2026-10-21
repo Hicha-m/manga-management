@@ -1,6 +1,6 @@
 # Import, export et migration des données personnelles
 
-État du 21 octobre 2026 : le périmètre ci-dessous reste la cible complète. Le [guide des imports livrés](CLIENT_IMPORTS.md) distingue les fonctions implémentées des limites : aperçu/mapping, lots reprenables et CSV réversible existent ; catalogue canonique, résolution AniList et archive de restauration restent à développer.
+État du 21 octobre 2026 : le périmètre ci-dessous reste la cible complète. Le [guide des imports livrés](CLIENT_IMPORTS.md) distingue les fonctions implémentées des limites : aperçu/mapping, lots reprenables et CSV réversible existent ; catalogue canonique, résolution AniList et archive serveur complète restent à développer. La [sauvegarde privée v1](PRIVATE_BACKUP.md) restaure maintenant la bibliothèque active et ses références.
 
 ## Besoin
 

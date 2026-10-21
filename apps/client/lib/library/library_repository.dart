@@ -6,9 +6,11 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:uuid/uuid.dart';
 
 import 'library_entry.dart';
+import '../backup/backup_format.dart';
 
 part 'library_sync.dart';
 part 'library_imports.dart';
+part 'library_backup.dart';
 
 class LibraryRepository {
   LibraryRepository._(this.path);
@@ -18,7 +20,7 @@ class LibraryRepository {
     final repository = LibraryRepository._(path);
     await repository._run((db) {
       final version = db.userVersion;
-      if (version > 3) {
+      if (version > 4) {
         throw StateError('Version locale plus récente : mise à jour requise.');
       }
       if (version == 0) {
@@ -96,6 +98,19 @@ CREATE INDEX import_ready ON import_row(job_id,state,row_number);
 CREATE TABLE local_source_binding(namespace TEXT NOT NULL, external_id TEXT NOT NULL, entity_id TEXT NOT NULL REFERENCES local_library_entry(id), PRIMARY KEY(namespace,external_id));
 ''');
           db.userVersion = 3;
+          db.execute('COMMIT');
+        } catch (_) {
+          db.execute('ROLLBACK');
+          rethrow;
+        }
+      }
+      if (db.userVersion < 4) {
+        db.execute('BEGIN IMMEDIATE');
+        try {
+          db.execute(
+            'CREATE TABLE restored_import_provenance(backup_hash TEXT PRIMARY KEY,manifest_json TEXT NOT NULL,provenance_jsonl TEXT NOT NULL)',
+          );
+          db.userVersion = 4;
           db.execute('COMMIT');
         } catch (_) {
           db.execute('ROLLBACK');

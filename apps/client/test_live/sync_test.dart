@@ -182,6 +182,45 @@ void main() {
         (history['items'] as List).length,
         4,
       ); // create, older phone, PC correction, chapter21; no retry duplicate.
+
+      // A backup restoration is a new explicit edit, synchronized like a manual correction.
+      final backup = await repoA.exportPrivateBackup();
+      final imported = (await repoA.page(query: 'Synthetic import'))
+          .entries
+          .single;
+      await repoA.save(
+        imported.draft(progress: Chapter.parse('12')),
+        original: imported,
+      );
+      await a.synchronize();
+      await b.synchronize();
+      final decoded = await ImportParser.parse(utf8.encode(backup));
+      final restoration = await repoB.stageImport(
+        decoded.hash,
+        decoded.format,
+        decoded.rows.map((r) => r.toJson()).toList(),
+        backupBytes: decoded.backupBytes,
+      );
+      final chosen = (await repoB.importPage(restoration)).singleWhere(
+        (row) =>
+            (jsonDecode(row['raw_json'] as String) as Map)['title'] ==
+            'Synthetic import',
+      );
+      await repoB.selectImportRow(
+        restoration,
+        chosen['row_number'] as int,
+        true,
+      );
+      await repoB.confirmImport(restoration);
+      await repoB.applyImportBatch(restoration);
+      await b.synchronize();
+      await a.synchronize();
+      expect(
+        (await repoA.page(query: 'Synthetic import')).entries.single.progress
+            .toString(),
+        '20',
+      );
+      expect((await repoB.syncCounts()).rejected, 0);
       resumed = ApiConnection(
         url,
         vault: vaultA,

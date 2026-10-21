@@ -32,7 +32,7 @@ La migration n’a pas de downgrade automatique. Revenir à une ancienne applica
 
 CSV privé version 1 : ID d’entrée, titre, type, statut, progression exacte. UTF-8/BOM, séparateur point-virgule, quotes et CRLF. Les titres commençant par `=`, `+`, `-` ou `@` sont préfixés d’une apostrophe avec marqueur `formula_escaped=1` ; seul ce format versionné retire l’échappement au réimport. Aucun token exporté. La sauvegarde passe par le sélecteur natif Windows/Android, y compris les URI Android.
 
-L’export porte sur les entrées actives, jusqu’à 20 000 ; ce n’est pas une sauvegarde complète des notes, imports, historique ou catalogue. Il n’est pas un instantané transactionnel pendant des éditions concurrentes. L’archive privée complète, sa restauration, la purge et le bilan exportable restent à faire.
+L’export porte sur les entrées actives, jusqu’à 20 000 ; ce n’est pas une sauvegarde complète des notes, imports, historique ou catalogue. Il n’est pas un instantané transactionnel pendant des éditions concurrentes. La [sauvegarde structurée v1](PRIVATE_BACKUP.md) et sa restauration sont désormais disponibles au périmètre bibliothèque active et provenance d’import. Historique distant, purge et bilan exportable restent à faire.
 
 ## Vérifications
 

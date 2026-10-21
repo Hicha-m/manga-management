@@ -192,3 +192,11 @@ Date : 21 octobre 2026. Choix d’implémentation agent dans la poursuite autori
 Prévisualisation et normalisation versionnées ; MAX sur nouvelles identités comparables d’une sélection seulement. Les valeurs sources normalisées restent immuables, baseline séparé. Entrées existantes conservées sauf sélection explicite, puis modification datée à la confirmation ; aucune utilisation de la date d’envoi/import comme date source. Révision locale vérifiée avant application, outbox et marqueur de ligne atomiques, reprise à opérations stables. Association par références ou choix humain, jamais par titre seul.
 
 Journal privé local et hash source, sans archivage intégral des fichiers ni synchronisation des associations à ce stade. Les UUID d’entrée dérivés ne sont pas des œuvres canoniques. Le CSV réversible est un export de bibliothèque active, pas une sauvegarde complète. Voir CLIENT_IMPORTS pour les limites et preuves ; les détails techniques ne sont pas présentés comme une nouvelle décision de l’utilisateur.
+
+## ADR-029 — Sauvegarde portable et restauration comme nouveaux choix
+
+Date : 21 octobre 2026. Détails d’implémentation agent sous l’autorisation de poursuivre le MVP. JSON/JSONL versionné avec manifeste et SHA-256, sans dépendance d’archive supplémentaire ; maximum 20 Mio, 20 000 lectures, 140 000 références et 100 000 lignes de provenance. Instantané SQLite unique de l’espace ouvert ; données privées explicites seulement, aucun credential, curseur ou journal réseau copié.
+
+Restauration via le pipeline d’import confirmé : anciennes dates en provenance, nouvelles opérations et séquences de l’appareil courant, valeurs existantes conservées sauf sélection. Une fiche de sauvegarde sélectionnée rétablit ses champs complets, y compris NULL ; le CSV sans chapitre reste conservateur. Alias de source multiples conservés ; suppressions/ambiguïtés/révisions périmées demandent une revue. Les jobs archivés restent des données et ne sont pas repris comme commandes. Migration SQLite v4 additive pour leur provenance.
+
+Périmètre et exclusions explicites dans PRIVATE_BACKUP : bibliothèque active et provenance locale, sans restauration du serveur ni de son historique distant. Aucun choix utilisateur supplémentaire de rétention/chiffrement/hébergement n’est inventé.

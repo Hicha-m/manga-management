@@ -6,6 +6,7 @@ import 'package:csv/csv.dart';
 import 'package:xml/xml.dart';
 
 import '../library/library_entry.dart';
+import '../backup/backup_format.dart';
 
 class ImportOptions {
   const ImportOptions({
@@ -62,10 +63,14 @@ class ImportDocument {
     this.hash,
     this.rows, {
     this.columns = const [],
+    this.backupBytes,
+    this.backupManifest,
   });
   final String format, hash;
   final List<ImportRow> rows;
   final List<String> columns;
+  final List<int>? backupBytes;
+  final Map<String, Object?>? backupManifest;
 }
 
 class ImportParser {
@@ -132,6 +137,37 @@ class ImportParser {
     }
     if (text.startsWith('[') || text.startsWith('{')) {
       final data = jsonDecode(text);
+      if (data is Map && data['format'] == BackupFormat.name) {
+        final backup = BackupFormat.decode(bytes);
+        final byId = <String, List<Map<String, Object?>>>{};
+        for (final source in backup.sources) {
+          (byId[source['entity_id'] as String] ??= []).add(source);
+        }
+        return ImportDocument(
+          'Sauvegarde privée v1',
+          hash,
+          [
+            for (var i = 0; i < backup.entries.length; i++)
+              _row(
+                i + 1,
+                backup.entries[i]['title'] as String,
+                backup.entries[i]['progress'] as String? ?? '',
+                backup.entries[i]['status'] as String,
+                const ImportOptions(),
+                workType: backup.entries[i]['type'] as String,
+                refs: {'entry': backup.entries[i]['id'] as String},
+                extras: {
+                  'backup_sources': byId[backup.entries[i]['id']] ?? [],
+                  'original_modified_at': backup.entries[i]['modified_at'],
+                  'backup_hash': backup.hash,
+                },
+              ),
+          ],
+          backupBytes: bytes,
+          backupManifest: backup.manifest,
+        );
+      }
+
       final rows = <ImportRow>[];
       if (data is List) {
         if (data.length > maxRows) {
