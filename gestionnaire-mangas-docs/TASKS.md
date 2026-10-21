@@ -76,14 +76,14 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 
 | ID / état | Travail concret | Dépendances | Acceptation |
 | --- | --- | --- | --- |
-| IMP-001 TODO | Parser CSV robuste et preview | LOC-001, IMPORT_EXPORT | UTF-8/BOM/quotes/multiline ; title+chapter suffisant |
-| IMP-002 TODO | Mapping/validation/modes d'import | IMP-001, SYN-001 | Champs vides exacts ; mode initial différent update |
-| IMP-003 TODO | Batches persistés et reprise | IMP-002, CAT-005 | Chaque ligne comptée ; arrêt après commit sans doublon |
-| IMP-004 TODO | Baseline MAX puis replay opérations | IMP-003, SYN-003/008 | Initial 30/50→50, correction ultérieure 20 conservée |
-| IMP-005 TODO | UI progression/bilan/cancel partiel | IMP-003, CAT-006 | App navigable ; lignes déjà appliquées visibles |
-| IMP-006 TODO | Export CSV réversible et sûr tableur | IMP-002 | Escaping, decimals, Unicode, roundtrip |
+| IMP-001 IN_PROGRESS | Parser CSV robuste et preview | LOC-001, IMPORT_EXPORT | UTF-8/BOM/quotes/multiline ; title+chapter suffisant |
+| IMP-002 IN_PROGRESS | Mapping/validation/modes d'import | IMP-001, SYN-001 | Champs vides exacts ; mode initial différent update |
+| IMP-003 IN_PROGRESS | Batches persistés et reprise | IMP-002, CAT-005 | Chaque ligne comptée ; arrêt après commit sans doublon |
+| IMP-004 IN_PROGRESS | Baseline MAX puis replay opérations | IMP-003, SYN-003/008 | Initial 30/50→50, correction ultérieure 20 conservée |
+| IMP-005 IN_PROGRESS | UI progression/bilan/cancel partiel | IMP-003, CAT-006 | App navigable ; lignes déjà appliquées visibles |
+| IMP-006 DONE | Export CSV réversible et sûr tableur | IMP-002 | Escaping, decimals, Unicode, roundtrip |
 | IMP-007 TODO | Export privé structuré et restauration | IMP-006, SYN-002 | Manifest/checksums ; aucun token/autre compte |
-| IMP-008 TODO | Benchmark import 10 000 lignes | IMP-003–005, BAS-006/007 | Temps/RAM/erreurs/compteurs enregistrés |
+| IMP-008 IN_PROGRESS | Benchmark import 10 000 lignes | IMP-003–005, BAS-006/007 | Temps/RAM/erreurs/compteurs enregistrés |
 
 ## Sources et trackers — P1/P2
 
@@ -247,3 +247,13 @@ ADR-026, branche feat/synchronisation-mvp. Socle précédent revalidé : 20 test
 ADR-027 et docs/CLIENT_SYNC.md. Connexion e-mail, coffre sécurisé, bases isolées compte/serveur, copie locale explicite, migration SQLite v1 → v2, transport stable, ack/feed atomiques, bootstrap reprenable, retry et refresh sérialisés. Recherche/édition locales maintenues, suppression et historique paginé avec reprise manuelle d’une valeur. LOC-005 DONE au périmètre livré ; SYN-007/008 restent IN_PROGRESS pour recette étendue, SYN-010 reste TODO pour deux appareils physiques.
 
 Preuves : analyse Flutter sans problème ; 21 tests locaux réussis et un test Flutter connecté réel HTTP/Kestrel/PostgreSQL, avec deux SQLite distincts, coffre synthétique, correction 80 → 20 et perte de réponse après commit. Les 30 tests backend restent réussis. APK debug compilé (premier essai 78 s, second 30 s). Les tests ne prétendent pas vérifier le coffre natif ou la convergence UI sur téléphone/PC. Aucun vrai compte Google, e-mail externe ni import de fichiers privés effectué. Windows : analyse et les mêmes 21 tests réussis ; build natif échoué sur atlstr.h absent (composant C++ ATL requis par le plugin). Tentative d’ajout ciblé sans redémarrage : installateur Visual Studio code 5007, aucun succès annoncé. Pré-requis à installer/vérifier avant la recette Windows finale ; limites de production et de rétention restent documentées.
+
+## Imports locaux MVP — 21 octobre 2026
+
+Branche `feat/imports-mvp`, ADR-028, voir docs/CLIENT_IMPORTS.md. TXT/CSV, Comick JSON/CSV et MAL manga : aperçu paginé, mapping, choix explicite des remplacements, association manuelle, MAX initial seulement, journal immuable des lignes normalisées et lots transactionnels de 100 reprenables. Export CSV versionné réversible et neutralisation des formules. GDPR AniList reste en revue ; anime refusé. Migration SQLite v2 → v3 sans effacer les commandes.
+
+35 tests Flutter passent, analyse sans problème ; 30 tests serveur et test HTTP réel à deux SQLite passent, y compris import puis baisse choisie à 20. Échantillons privés vérifiés en lecture seule : aucun import dans un compte ni contenu privé committé. Fixture 10 000 : 100 lots, 12,1 s dans le dernier essai avec compilation Android concurrente, SQLite 21,8 Mo et RSS observé après traitement 228 Mo ; pas un pic, un p95 ou une mesure téléphone.
+
+IMP-006 DONE au format livré ; IMP-001/002/003/004/005/008 restent IN_PROGRESS pour critères élargis (catalogue/matching, édition des lignes invalides, export de bilan, source RAW complète et recette native/RAM cible). IMP-007 reste TODO : le CSV ne restaure pas l’historique ou les journaux. Les associations de références et imports restent locaux ; pas de synchronisation de catalogue prétendue.
+
+Compilation APK debug avec le sélecteur natif réussie (172,1 s au premier passage). Windows reste bloqué par ATL manquant ; sélection/sauvegarde natives et import sur appareil physique non vérifiés dans cet incrément.

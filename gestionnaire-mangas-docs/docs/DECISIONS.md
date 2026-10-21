@@ -184,3 +184,11 @@ Bootstrap par copie SQL d’un instantané privé stable à R, pages de 200 puis
 Date : 21 octobre 2026. Détails d’implémentation agent dans la poursuite autorisée du MVP : HTTP 1.6.0, flutter_secure_storage 11.2.0, une base par couple compte/serveur, liaison vérifiée, migration v1 → v2 préservant le journal. L’espace local existant reste séparé ; copie initiale uniquement après choix explicite et vers un espace vide. Aucune préférence utilisateur nouvelle sur le guest n’est inventée.
 
 Transport figé avant envoi, date originale conservée, accusés et feed atomiques, projection serveur + replay des commandes non acquittées. Instantané reprenable, retry borné et refresh sérialisé avec stockage sécurisé avant réessai. Déconnexion concurrente protégée. HTTPS distant obligatoire ; HTTP debug limité au loopback/émulateur ; pas de redirections de credentials. Le détail est dans CLIENT_SYNC. Google natif, confirmation e-mail et corbeille UI restent à livrer.
+
+## ADR-028 — Imports privés locaux et confirmation explicite
+
+Date : 21 octobre 2026. Choix d’implémentation agent dans la poursuite autorisée du MVP. Parsers CSV 8.0.0, XML 7.1.0 et sélecteur natif file_picker 13.1.0 ; limites de 20 Mio/20 000 lignes, calcul hors UI et lots SQLite de 100. Pas d’endpoint fournisseur inventé, pas de titre AniList fabriqué ou de mapping numérique Comick présumé.
+
+Prévisualisation et normalisation versionnées ; MAX sur nouvelles identités comparables d’une sélection seulement. Les valeurs sources normalisées restent immuables, baseline séparé. Entrées existantes conservées sauf sélection explicite, puis modification datée à la confirmation ; aucune utilisation de la date d’envoi/import comme date source. Révision locale vérifiée avant application, outbox et marqueur de ligne atomiques, reprise à opérations stables. Association par références ou choix humain, jamais par titre seul.
+
+Journal privé local et hash source, sans archivage intégral des fichiers ni synchronisation des associations à ce stade. Les UUID d’entrée dérivés ne sont pas des œuvres canoniques. Le CSV réversible est un export de bibliothèque active, pas une sauvegarde complète. Voir CLIENT_IMPORTS pour les limites et preuves ; les détails techniques ne sont pas présentés comme une nouvelle décision de l’utilisateur.

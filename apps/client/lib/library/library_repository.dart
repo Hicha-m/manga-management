@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import 'library_entry.dart';
 
 part 'library_sync.dart';
+part 'library_imports.dart';
 
 class LibraryRepository {
   LibraryRepository._(this.path);
@@ -17,7 +18,7 @@ class LibraryRepository {
     final repository = LibraryRepository._(path);
     await repository._run((db) {
       final version = db.userVersion;
-      if (version > 2) {
+      if (version > 3) {
         throw StateError('Version locale plus récente : mise à jour requise.');
       }
       if (version == 0) {
@@ -79,6 +80,22 @@ CREATE TABLE account_binding(singleton INTEGER PRIMARY KEY CHECK(singleton=1), u
 CREATE INDEX outbox_pending ON outbox_operation(acknowledged,device_seq);
 ''');
           db.userVersion = 2;
+          db.execute('COMMIT');
+        } catch (_) {
+          db.execute('ROLLBACK');
+          rethrow;
+        }
+      }
+      if (db.userVersion < 3) {
+        db.execute('BEGIN IMMEDIATE');
+        try {
+          db.execute('''
+CREATE TABLE import_job(id TEXT PRIMARY KEY, file_hash TEXT NOT NULL, format TEXT NOT NULL, phase TEXT NOT NULL, created_at TEXT NOT NULL, confirmed_at TEXT);
+CREATE TABLE import_row(job_id TEXT NOT NULL REFERENCES import_job(id), row_number INTEGER NOT NULL, raw_json TEXT NOT NULL, effective_progress TEXT, target_id TEXT, expected_revision INTEGER, state TEXT NOT NULL, message TEXT, selected INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(job_id,row_number));
+CREATE INDEX import_ready ON import_row(job_id,state,row_number);
+CREATE TABLE local_source_binding(namespace TEXT NOT NULL, external_id TEXT NOT NULL, entity_id TEXT NOT NULL REFERENCES local_library_entry(id), PRIMARY KEY(namespace,external_id));
+''');
+          db.userVersion = 3;
           db.execute('COMMIT');
         } catch (_) {
           db.execute('ROLLBACK');
@@ -156,124 +173,128 @@ WHERE profile_id=$owner AND deleted=0 AND title LIKE ? ESCAPE '\\' ''',
     String? operationId,
   }) {
     final op = operationId ?? const Uuid().v4();
-    final id = original?.id ?? op;
-    final payload = jsonEncode({
-      'schema_version': 1,
-      'entity_id': id,
-      'action': original == null ? 'CREATE_ENTRY' : 'UPDATE_ENTRY',
-      'expected_local_revision': original?.localRevision,
-      'title': draft.title,
-      'type': draft.type.code,
-      'status': draft.status.code,
-      'progress': draft.progress?.toString(),
-      'numbering_scope': 'default',
-    });
-    final hash = sha256.convert(utf8.encode(payload)).toString();
     return _run((db) {
       db.execute('BEGIN IMMEDIATE');
       try {
-        final previous = db.select(
-          'SELECT * FROM outbox_operation WHERE operation_id=?',
-          [op],
-        );
-        if (previous.isNotEmpty) {
-          if (previous.first['payload_hash'] != hash) {
-            throw StateError(
-              'Identifiant d’opération réutilisé avec un autre contenu.',
-            );
-          }
-          final result = LibraryEntry.fromMap(
-            Map<String, Object?>.from(
-              jsonDecode(previous.first['result_json'] as String) as Map,
-            ),
-          );
-          db.execute('COMMIT');
-          return result;
-        }
-        final profile = db
-            .select('SELECT * FROM local_profile WHERE singleton=1')
-            .first;
-        final owner = profile['profile_id'];
-        final now = DateTime.now().toUtc().toIso8601String();
-        if (original == null) {
-          db.execute(
-            '''INSERT INTO local_library_entry
-(id, profile_id, title, type, status, progress_milli, local_revision, updated_at)
-VALUES(?, ?, ?, ?, ?, ?, 1, ?)''',
-            [
-              id,
-              owner,
-              draft.title,
-              draft.type.code,
-              draft.status.code,
-              draft.progress?.milli,
-              now,
-            ],
-          );
-        } else {
-          db.execute(
-            '''UPDATE local_library_entry SET title=?, type=?, status=?,
-progress_milli=?, local_revision=local_revision+1, updated_at=?
-WHERE id=? AND profile_id=? AND local_revision=?''',
-            [
-              draft.title,
-              draft.type.code,
-              draft.status.code,
-              draft.progress?.milli,
-              now,
-              id,
-              owner,
-              original.localRevision,
-            ],
-          );
-          if (db.updatedRows != 1) {
-            throw StateError(
-              'Cette entrée a changé. Rouvrez sa fiche avant de réessayer.',
-            );
-          }
-        }
-        final result = db.select(
-          'SELECT * FROM local_library_entry WHERE id=? AND profile_id=?',
-          [id, owner],
-        ).first;
-        db.execute(
-          'INSERT INTO outbox_operation(operation_id,profile_id,device_id,device_seq,entity_id,schema_version,payload_json,payload_hash,result_json,created_at) VALUES(?, ?, ?, ?, ?, 1, ?, ?, ?, ?)',
-          [
-            op,
-            owner,
-            profile['device_id'],
-            profile['next_seq'],
-            id,
-            payload,
-            hash,
-            jsonEncode(Map<String, Object?>.from(result)),
-            now,
-          ],
-        );
-        final changes = <String, Object?>{
-          if (original == null || original.title != draft.title)
-            'title': draft.title,
-          if (original == null || original.type != draft.type)
-            'type': draft.type.code,
-          if (original == null || original.status != draft.status)
-            'status': draft.status.code,
-          if (original == null ||
-              original.progress?.milli != draft.progress?.milli)
-            'progress': draft.progress?.toString(),
-        };
-        db.execute(
-          'UPDATE outbox_operation SET changed_json=? WHERE operation_id=?',
-          [jsonEncode(changes), op],
-        );
-        db.execute(
-          'UPDATE local_profile SET next_seq=next_seq+1 WHERE singleton=1',
+        final result = _saveDraft(
+          db,
+          draft,
+          original: original,
+          operationId: op,
         );
         db.execute('COMMIT');
-        return LibraryEntry.fromMap(result);
+        return result;
       } catch (_) {
         db.execute('ROLLBACK');
         rethrow;
       }
     });
   }
+}
+
+LibraryEntry _saveDraft(
+  Database db,
+  EntryDraft draft, {
+  LibraryEntry? original,
+  required String operationId,
+  String? entityId,
+  DateTime? modifiedAt,
+}) {
+  final id = entityId ?? original?.id ?? operationId;
+  final payload = jsonEncode({
+    'schema_version': 1,
+    'entity_id': id,
+    'action': original == null ? 'CREATE_ENTRY' : 'UPDATE_ENTRY',
+    'expected_local_revision': original?.localRevision,
+    'title': draft.title,
+    'type': draft.type.code,
+    'status': draft.status.code,
+    'progress': draft.progress?.toString(),
+    'numbering_scope': 'default',
+  });
+  final hash = sha256.convert(utf8.encode(payload)).toString();
+  final previous = db.select(
+    'SELECT * FROM outbox_operation WHERE operation_id=?',
+    [operationId],
+  );
+  if (previous.isNotEmpty) {
+    if (previous.single['payload_hash'] != hash) {
+      throw StateError(
+        'Identifiant d’opération réutilisé avec un autre contenu.',
+      );
+    }
+    return LibraryEntry.fromMap(
+      Map<String, Object?>.from(
+        jsonDecode(previous.single['result_json'] as String) as Map,
+      ),
+    );
+  }
+  final profile = db.select('SELECT * FROM local_profile').single;
+  final now = (modifiedAt ?? DateTime.now()).toUtc().toIso8601String();
+  if (original == null) {
+    db.execute(
+      '''INSERT INTO local_library_entry(id,profile_id,title,type,status,progress_milli,local_revision,updated_at)
+VALUES(?,?,?,?,?,?,1,?)''',
+      [
+        id,
+        profile['profile_id'],
+        draft.title,
+        draft.type.code,
+        draft.status.code,
+        draft.progress?.milli,
+        now,
+      ],
+    );
+  } else {
+    db.execute(
+      '''UPDATE local_library_entry SET title=?,type=?,status=?,progress_milli=?,local_revision=local_revision+1,updated_at=?
+WHERE id=? AND profile_id=? AND local_revision=? AND deleted=0''',
+      [
+        draft.title,
+        draft.type.code,
+        draft.status.code,
+        draft.progress?.milli,
+        now,
+        id,
+        profile['profile_id'],
+        original.localRevision,
+      ],
+    );
+    if (db.updatedRows != 1) {
+      throw StateError(
+        'Cette entrée a changé. Rouvrez sa fiche avant de réessayer.',
+      );
+    }
+  }
+  final result = db.select(
+    'SELECT * FROM local_library_entry WHERE id=? AND profile_id=?',
+    [id, profile['profile_id']],
+  ).single;
+  final changes = <String, Object?>{
+    if (original == null || original.title != draft.title) 'title': draft.title,
+    if (original == null || original.type != draft.type)
+      'type': draft.type.code,
+    if (original == null || original.status != draft.status)
+      'status': draft.status.code,
+    if (original == null || original.progress?.milli != draft.progress?.milli)
+      'progress': draft.progress?.toString(),
+  };
+  db.execute(
+    '''INSERT INTO outbox_operation(operation_id,profile_id,device_id,device_seq,entity_id,schema_version,payload_json,payload_hash,result_json,created_at,changed_json)
+VALUES(?,?,?,?,?,1,?,?,?,?,?)''',
+    [
+      operationId,
+      profile['profile_id'],
+      profile['device_id'],
+      profile['next_seq'],
+      id,
+      payload,
+      hash,
+      jsonEncode(Map<String, Object?>.from(result)),
+      now,
+      jsonEncode(changes),
+    ],
+  );
+  db.execute('UPDATE local_profile SET next_seq=next_seq+1');
+  return LibraryEntry.fromMap(result);
 }

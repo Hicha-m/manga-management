@@ -1,5 +1,7 @@
 # Import, export et migration des données personnelles
 
+État du 21 octobre 2026 : le périmètre ci-dessous reste la cible complète. Le [guide des imports livrés](CLIENT_IMPORTS.md) distingue les fonctions implémentées des limites : aperçu/mapping, lots reprenables et CSV réversible existent ; catalogue canonique, résolution AniList et archive de restauration restent à développer.
+
 ## Besoin
 
 Un CSV peut ne contenir que titre et chapitre. Aucune description n'est exigée pour créer une entrée personnelle. Importer 10 000 lignes doit se faire sans immobiliser l'application ni perdre les lignes qui restent ambiguës.
@@ -92,11 +94,11 @@ BOM, accents, CSV quoté multiline, séparateur dans titre, chapitre fractionnai
 
 ADR-023 confirme deux parcours : première intégration des nouvelles entrées avec MAX comparable ; import ultérieur sans date de modification avec conservation des valeurs existantes et choix manuel des valeurs à appliquer après aperçu des différences. L’application confirmée crée une nouvelle modification datée au moment du choix, traçable à l’import ; la date source reste absente. Aucun MAX ni écrasement automatique sur une entrée déjà initialisée.
 
-Les formats réels seront fournis par l’utilisateur : examiner extension, structure, noms et types des champs, identifiants, conventions de progression et présence/sémantique des dates avant de définir le mapping. Le CSV ci-dessus reste le format cible proposé, pas une contrainte sur les fichiers à fournir. Les exemples de tests à versionner seront synthétiques et anonymisés ; ne pas committer une bibliothèque privée fournie. Aucun nouveau parser n’est encore implémenté.
+Les formats réels seront fournis par l’utilisateur : examiner extension, structure, noms et types des champs, identifiants, conventions de progression et présence/sémantique des dates avant de définir le mapping. Le CSV ci-dessus reste le format cible proposé, pas une contrainte sur les fichiers à fournir. Les exemples de tests à versionner seront synthétiques et anonymisés ; ne pas committer une bibliothèque privée fournie. Les parsers locaux initiaux sont décrits dans CLIENT_IMPORTS ; ils n’infèrent aucune date historique.
 
 ## Échantillons reçus
 
-Les sept formats fournis ont été examinés en lecture seule ; structures, volumes, mappings candidats et limites des dates sont consignés dans [IMPORT_FORMATS.md](IMPORT_FORMATS.md). Aucun importeur applicatif n’est encore livré.
+Les sept formats fournis ont été examinés en lecture seule ; structures, volumes, mappings candidats et limites des dates sont consignés dans [IMPORT_FORMATS.md](IMPORT_FORMATS.md). Les importeurs locaux disponibles et leurs limites figurent dans CLIENT_IMPORTS.
 
 ## Extension anime confirmée — après le MVP
 

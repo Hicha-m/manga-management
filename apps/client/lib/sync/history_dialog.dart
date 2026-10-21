@@ -98,7 +98,7 @@ class _HistoryDialogState extends State<HistoryDialog> {
                           return ListTile(
                             title: Text(
                               candidate.isEmpty
-                                  ? 'Suppression ou restauration'
+                                  ? 'Événement de bibliothèque'
                                   : _describe(candidate),
                             ),
                             subtitle: Text(

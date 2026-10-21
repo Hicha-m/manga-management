@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../imports/import_dialog.dart';
 import 'library_entry.dart';
 import 'library_repository.dart';
 
@@ -135,6 +136,26 @@ class _LibraryPageState extends State<LibraryPage> {
       appBar: AppBar(
         title: const Text('Ma bibliothèque'),
         actions: [
+          IconButton(
+            tooltip: 'Importer / exporter',
+            icon: const Icon(Icons.import_export),
+            onPressed: disabled
+                ? null
+                : () async {
+                    await showDialog<void>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (_) => ImportDialog(
+                        repository: widget.repository,
+                        onChanged: () {
+                          widget.onChanged?.call();
+                          if (mounted) unawaited(_load(reset: true));
+                        },
+                      ),
+                    );
+                    if (mounted) await _load(reset: true);
+                  },
+          ),
           if (widget.onSync != null)
             IconButton(
               tooltip: 'Synchroniser',

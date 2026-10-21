@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:manga_management/library/library_entry.dart';
+import 'package:manga_management/imports/import_parser.dart';
 import 'package:manga_management/library/library_repository.dart';
 import 'package:manga_management/sync/api_connection.dart';
 import 'package:manga_management/sync/sync_controller.dart';
@@ -140,7 +141,42 @@ void main() {
       expect((await repoB.syncCounts()).pending, 0);
       await a.synchronize();
       expect((await repoA.page()).entries.single.progress.toString(), '21');
-      final entry = (await repoA.page()).entries.single;
+      // Imported entries use the same durable outbox and convergence rules.
+      final source = ImportParser.parseSync(
+        utf8.encode('title;chapter;mal\nSynthetic import;80;424242'),
+      );
+      final importA = await repoA.stageImport(
+        source.hash,
+        source.format,
+        source.rows.map((r) => r.toJson()).toList(),
+      );
+      await repoA.confirmImport(importA);
+      await repoA.applyImportBatch(importA);
+      await a.synchronize();
+      await b.synchronize();
+      final later = ImportParser.parseSync(
+        utf8.encode('title;chapter;mal\nSynthetic import;20;424242'),
+      );
+      final importB = await repoB.stageImport(
+        later.hash,
+        later.format,
+        later.rows.map((r) => r.toJson()).toList(),
+      );
+      expect((await repoB.importPage(importB)).single['state'], 'EXISTING');
+      await repoB.selectImportRow(importB, 1, true);
+      await repoB.confirmImport(importB);
+      await repoB.applyImportBatch(importB);
+      await b.synchronize();
+      await a.synchronize();
+      expect(
+        (await repoA.page(query: 'Synthetic import')).entries.single.progress
+            .toString(),
+        '20',
+      );
+
+      final entry = (await repoA.page(query: 'Synthetic live manga'))
+          .entries
+          .single;
       final history = await apiA.request('library/entries/${entry.id}/history');
       expect(
         (history['items'] as List).length,

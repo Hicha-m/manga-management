@@ -2,7 +2,7 @@
 
 Application Windows et Android de suivi de lectures, utilisable hors ligne. Priorité au MVP manga/manhwa/manhua. Le suivi des animes est une fonctionnalité future confirmée, hors MVP ; aucun travail anime ne doit retarder le MVP.
 
-La stack Flutter/Dart, SQLite locale, ASP.NET Core/C# et PostgreSQL est confirmée depuis le 20 octobre 2026. Le dépôt contient un premier client Flutter Windows/Android avec bibliothèque SQLite locale et un premier socle serveur ASP.NET Core/PostgreSQL : migrations, comptes de développement et sessions par appareil. Le client peut maintenant se connecter par e-mail au serveur de développement et synchroniser sa bibliothèque privée. Les imports restent à développer ; Google natif/réel et l’e-mail de production ne sont pas encore livrés.
+La stack Flutter/Dart, SQLite locale, ASP.NET Core/C# et PostgreSQL est confirmée depuis le 20 octobre 2026. Le dépôt contient un premier client Flutter Windows/Android avec bibliothèque SQLite locale et un premier socle serveur ASP.NET Core/PostgreSQL : migrations, comptes de développement et sessions par appareil. Le client peut maintenant se connecter par e-mail au serveur de développement et synchroniser sa bibliothèque privée. Les imports TXT/CSV, Comick et MAL manga disposent d’un aperçu et d’une reprise ; Google natif/réel et l’e-mail de production restent à livrer. Voir le [parcours et les limites des imports](gestionnaire-mangas-docs/docs/CLIENT_IMPORTS.md).
 
 - [Documentation du projet](gestionnaire-mangas-docs/README.md)
 - [Backlog et état des travaux](gestionnaire-mangas-docs/TASKS.md)
