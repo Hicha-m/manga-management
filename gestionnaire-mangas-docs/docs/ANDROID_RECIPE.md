@@ -52,3 +52,17 @@ Le conteneur/base et l’API de recette sont arrêtés puis supprimés. Le cache
 ## Portée
 
 Les imports et la sélection native de fichiers, les sauvegardes/restaurations via les dialogues Android, Google natif/réel, l’envoi d’e-mails externes, les autres versions Android et la convergence simultanée de deux applications natives Windows/Android restent à tester séparément. SYN-010 reste IN_PROGRESS : un téléphone physique et un pair HTTP ont été vérifiés ici. Aucun nouveau build, nouvelle série de tests unitaires ou run CI distant n’est revendiqué pour cette tranche documentaire.
+
+## Complément — deux applications natives et fichiers — 21 octobre 2026
+
+Branche `chore/recette-windows-android`, base explicite `60cbafe`. Même Galaxy Note9 et APK existant ; client Windows recompilé depuis les sources courantes dans une copie temporaire sans caches WSL. Build debug Windows réussi en 143,3 s (avertissements MSB8029 seulement). API Kestrel et PostgreSQL jetables, nouveau compte synthétique confirmé via la CLI locale. Connexions réalisées dans les deux interfaces natives ; aucun repository/coffre simulé dans les applications.
+
+- Création Android à 80 : apparition à 80 dans Windows. Modification Windows à 90 : réception à 90 sur Android.
+- Retrait du tunnel USB, correction Android à 20, arrêt forcé et relance : session, lecture à 20 et modifications en attente conservées. Une première inspection trop tôt après le démarrage ne permettait pas encore de lire la bibliothèque ; contrôle ultérieur concluant.
+- Rétablissement du tunnel : Windows reçoit 20. Import CSV synthétique par DocumentsUI Android : une nouvelle lecture à 12 apparaît ensuite aussi dans Windows. Les deux applications montrent les mêmes deux lectures à 20 et 12.
+- Sauvegarde JSON via DocumentsUI dans Téléchargements : fichier réellement créé, JSON relu et parsé hors de l’application. Réouverture par le sélecteur natif : aperçu reconnu comme compte courant, valeur sauvegardée 80 et existante 90 correctement distinguées. Confirmation sans sélection effective : ligne conservée, aucune restauration forcée annoncée. La restauration explicitement cochée reste à exercer dans cette recette native.
+- Export CSV via DocumentsUI : fichier réellement créé et présence des deux titres synthétiques vérifiée. Aucun fichier privé sélectionné ou importé.
+
+La limite API 60/minute a été atteinte pendant le pilotage ; la reprise après renouvellement de la fenêtre a permis la convergence, sans changement des quotas. Une première tentative de saisie Windows par Ctrl+A ne sélectionnait pas le champ dans ce pilotage ; saisie corrigée avec effacement clavier, aucune anomalie applicative démontrée.
+
+Ce complément valide la convergence observée de deux applications natives Windows/Android et les dialogues de fichiers sur ce téléphone. Il ne valide pas toutes les combinaisons de conflits/horloges, les autres versions Android, Google ou les e-mails externes. Aucun nouveau test unitaire exécuté pour cet incrément documentaire.
