@@ -56,7 +56,7 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 | SYN-007 IN_PROGRESS | Engine client push/pull et retry | LOC-005, SYN-004/005 | Transport coupé puis reprise ; accusés partiels corrects |
 | SYN-008 IN_PROGRESS | Conflits et replay projection optimiste | SYN-001/007 | Variantes conservées ; pas d'écrasement saisie pending |
 | SYN-009 IN_PROGRESS | Tombstones et cursor expiration | SYN-005/007 | Ancien appareil ne ressuscite pas entrée supprimée |
-| SYN-010 TODO | Tests réels deux appareils | SYN-006–009 | 80→20, horloge fausse, outbox durable et convergence |
+| SYN-010 IN_PROGRESS | Tests réels deux appareils | SYN-006–009 | 80→20, horloge fausse, outbox durable et convergence |
 
 ## Catalogue et matching — P1
 
@@ -291,3 +291,11 @@ Branche `feat/confirmation-recuperation-email`, basée explicitement sur `feat/r
 Validation : 42 tests serveur PostgreSQL réels réussis (aucun ignoré), analyse et 55 tests Flutter réussis sous WSL puis Windows natif. CLI migration et démarrage Kestrel vérifiés. Deux tests Flutter HTTP réels passent : synchronisation/restauration entre deux SQLite, puis inscription avec preuve lue via CLI, confirmation, connexion, récupération et refus des anciens credentials/sessions. JSON du contrat et formatage Dart/C# vérifiés ; APK debug compilé en 153,9 s ; build Windows debug en 36,0 s, fenêtre répondante et fermeture normale code 0. Avertissements MSB8029 liés à la copie de build temporaire, sans erreur ATL.
 
 SYN-002 reste IN_PROGRESS : transport de production, domaine, Google natif/réel et liaison des identités à finir. Aucun e-mail réel, fournisseur ou compte externe utilisé ; aucune CI distante ni publication. Le mode local est désactivé par défaut et explicitement refusé hors Development. Guide reproductible et limites de rétention/clés : docs/EMAIL_ACCOUNTS.md.
+
+## Recette du téléphone Android — 21 octobre 2026
+
+Branche `chore/recette-android`, basée sur `72b0c3a`. APK debug 1.0.0+1 installé et lancé sur Galaxy Note9 SM-N960F Android 10/API 29, puis parcours pilotés sur l’application réelle avec ADB/UI Automator. Inscription/confirmation via boîte locale, connexion, validation, ajout à 80 et correction hors ligne à 20 réussis. Arrêt forcé et relance : session native, projection et outbox conservées. Tunnel rétabli : 20 synchronisé. Une modification plus ancienne à 90 envoyée ensuite reste non retenue ; historique consulté, reprise manuelle explicite à 90 puis correction à 20 et +/− vérifiées.
+
+Récupération native : mots de passe différents/code erroné refusés, code valide accepté, ancien mot de passe refusé et nouveau accepté. Ancien accès et ancien refresh du second client HTTP révoqués (401), bibliothèque préservée. Recherche et suppression confirmée synchronisée passent ; tombstone et absence de réapparition après redémarrage vérifiés. Déconnexion persistante, retour à la bibliothèque locale initiale, retrait du seul cache synthétique et du tunnel USB. Serveur/base jetables supprimés. Aucun correctif applicatif ni nouvelle compilation requis ; contrôle du journal du dernier processus sans exception fatale/non gérée.
+
+SYN-010 passe à IN_PROGRESS : un téléphone réel et un pair HTTP synthétique sont vérifiés, pas encore deux applications natives simultanées. Imports/sauvegardes via sélecteurs Android, Google réel, autres versions Android et envoi externe restent hors de cette recette. Pas de nouveaux résultats unitaires ou de CI distante revendiqués. Preuves, empreinte de l’APK et procédure : docs/ANDROID_RECIPE.md.

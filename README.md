@@ -6,6 +6,7 @@ La stack Flutter/Dart, SQLite locale, ASP.NET Core/C# et PostgreSQL est confirm�
 
 - [Documentation du projet](gestionnaire-mangas-docs/README.md)
 - [Backlog et état des travaux](gestionnaire-mangas-docs/TASKS.md)
+- [Recette sur téléphone Android](gestionnaire-mangas-docs/docs/ANDROID_RECIPE.md)
 - [Confirmation et récupération du compte en local](gestionnaire-mangas-docs/docs/EMAIL_ACCOUNTS.md)
 - [Décisions techniques](gestionnaire-mangas-docs/docs/DECISIONS.md)
 - [Sauvegarder et restaurer la bibliothèque](gestionnaire-mangas-docs/docs/PRIVATE_BACKUP.md)

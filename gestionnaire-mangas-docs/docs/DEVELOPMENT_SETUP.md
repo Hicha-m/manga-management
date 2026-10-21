@@ -126,3 +126,9 @@ C:\Users\PCH\AppData\Local\Temp\manga-windows-verification-3d7b3c210d8a4128ba52c
 ```
 
 Conserver les DLL et le dossier `data` voisins pour lancer cette version debug. Cette copie temporaire ne constitue ni un installateur ni une publication. Aucun changement de code applicatif nécessaire ; aucun push ou déclenchement de CI distante. Les échecs ATL décrits plus haut restent les résultats historiques précédant cette vérification.
+
+## Téléphone Android physique — vérification du 21 octobre 2026
+
+APK issu du commit `72b0c3a` installé sans effacement sur Samsung Galaxy Note9 SM-N960F, Android 10 / API 29. Téléphone détecté par ADB Windows, lancement confirmé par Android et par l’utilisateur. Recette UI réelle : inscription/confirmation locale, connexion, coffre natif après redémarrage, correction hors ligne 80 → 20, reprise d’outbox et conflit reçu en retard, historique/reprise manuelle, récupération de mot de passe, recherche et suppression synchronisée. Résultats et limites : [recette Android](ANDROID_RECIPE.md). Le pair distant de recette est un client HTTP synthétique, pas l’application Windows native.
+
+Tunnel USB et cache du seul compte de test retirés ; retour à la bibliothèque locale initiale. Serveur/base de recette jetables supprimés, aucune publication ni e-mail externe. Les imports et les dialogues natifs de fichiers restent à exercer séparément.

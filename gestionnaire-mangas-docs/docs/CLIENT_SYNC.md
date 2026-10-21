@@ -1,6 +1,6 @@
 # Connexion et synchronisation du client MVP
 
-Le client Windows/Android conserve son parcours local existant. Le bouton compte permet l’inscription/connexion e-mail au serveur configuré ; l’inscription du serveur actuel est limitée à Development tant que la confirmation d’adresse n’est pas livrée. La connexion Google native reste à intégrer ; aucun bouton fictif n’est affiché.
+Le client Windows/Android conserve son parcours local existant. Le bouton compte permet l’inscription/connexion e-mail au serveur configuré ; la confirmation d’adresse et la récupération sont disponibles avec la [boîte locale Development](EMAIL_ACCOUNTS.md), tandis que l’envoi de production reste différé au choix du fournisseur et du domaine. La connexion Google native reste à intégrer ; aucun bouton fictif n’est affiché.
 
 ## Isolation et stockage
 
@@ -42,3 +42,5 @@ MANGA_TEST_FLUTTER=1 bash backend/tests/run-integration.sh
 Ce test utilise deux clients Flutter avec fichiers SQLite distincts, de vrais HTTP/Kestrel/PostgreSQL, un coffre mémoire synthétique et une perte de réponse après commit. Il vérifie correction descendante, arrivée inversée des dates, retry sans doublon, réouverture et isolation d’un autre compte. Il ne remplace pas une recette UI PC/téléphone ni un test du coffre natif. Les résultats de builds sont dans TASKS.
 
 Références des dépendances : [HTTP Dart](https://pub.dev/packages/http), [stockage sécurisé et configuration Android](https://pub.dev/packages/flutter_secure_storage).
+
+La [recette sur téléphone Android physique](ANDROID_RECIPE.md) exerce maintenant le coffre natif, la correction hors ligne et la convergence avec un pair HTTP. La recette simultanée de deux applications natives Windows/Android reste distincte.
