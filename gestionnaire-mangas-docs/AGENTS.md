@@ -49,6 +49,10 @@ Stack confirmée le 20 octobre 2026 : Flutter/Dart, SQLite locale, API ASP.NET C
 - Après le commit, contrôler `git status` et communiquer la branche, le hash du commit, les contrôles exécutés et les limites restantes. Ne pas déclarer une vérification non exécutée comme réussie.
 - Les commits locaux et la création de branches sont autorisés par ce workflow. Push, publication, fusion et déploiement nécessitent une demande correspondante de l’utilisateur ; ne pas faire de push forcé, réécrire un historique partagé ni supprimer une branche distante sans autorisation explicite.
 
+## Priorité actualisée — 21 octobre 2026
+
+L’utilisateur confirme la progression documentée, étape par étape : CI distante puis contrôles de synchronisation restants, catalogue/matching et premier tracker vérifié. Déploiement VPS et configuration/délivrabilité des e-mails externes après le MVP, sans dépendance bloquante pour celui-ci. Conserver les contrôles locaux Mailpit déjà livrés sans élargir leur développement de production.
+
 ## Travail quotidien
 
 Priorité explicite au MVP manga/manhwa/manhua. Ne pas développer le modèle, les migrations, les imports ou l’UI anime pendant le MVP ; ANI-001 à ANI-004 sont différées et ne sont pas des prérequis à sa livraison.

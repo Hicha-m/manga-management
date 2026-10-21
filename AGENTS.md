@@ -2,6 +2,10 @@
 
 Projet : gestionnaire de mangas Windows/Android. Priorité au MVP manga/manhwa/manhua ; les animes sont une fonctionnalité future hors MVP, sans dépendance bloquante pour celui-ci. Lire aussi les instructions métier dans [gestionnaire-mangas-docs/AGENTS.md](gestionnaire-mangas-docs/AGENTS.md) et le [backlog](gestionnaire-mangas-docs/TASKS.md) avant de modifier l’application.
 
+## Priorités de livraison
+
+Priorité au MVP local Windows/Android : CI, garanties de synchronisation, catalogue/matching puis premier tracker vérifié. Le déploiement VPS et la configuration/délivrabilité des e-mails externes sont reportés après le MVP par l’utilisateur. Les tests locaux existants (dont Mailpit) restent des contrôles de régression ; ne pas faire de ces travaux de production un prérequis au MVP.
+
 ## Workflow Git obligatoire
 
 - Avant toute modification, lire `git status`, la branche courante et le diff existant. Préserver les changements de l’utilisateur ; ne jamais les inclure dans un commit sans attribution certaine ou accord.

@@ -1,5 +1,9 @@
 # Backlog opérationnel
 
+## Priorité actuelle — 21 octobre 2026
+
+CI distante, contrôles de synchronisation restants, puis catalogue/matching et premier tracker vérifié, avec incréments testables et preuves documentées. VPS et envoi d’e-mails externes après le MVP, explicitement non prioritaires. La configuration SMTP/API et Mailpit déjà livrée reste maintenue par les régressions locales ; pas de nouveau chantier de production dans cet incrément. Les sections datées ci-dessous conservent l’historique ; les ajouts les plus récents précisent l’état courant.
+
 ## État au 7 octobre 2026
 
 Documentation initiale produite. Aucun développement applicatif commencé. Statuts : `TODO`, `BLOCKED_DECISION`, `IN_PROGRESS`, `DONE`. Les questions bloquent seulement leurs tâches dépendantes. Priorités P0 socle/garantie, P1 MVP utile, P2 enrichissement, P3 vision future.
@@ -327,3 +331,9 @@ APK Android final debug compilé en 69,8 s. Un essai complémentaire de restaura
 Branche `docs/recette-restauration-android` depuis `7b6a95e`. Téléphone déverrouillé par l’utilisateur, APK final installé avec conservation des données. Recette sur compte/base synthétiques : JSON ouvert par DocumentsUI, restauration initiale à 80, édition à 20 conservée après redémarrage, réouverture du JSON puis case de remplacement réellement cochée (`checked=false` → `true`), confirmation à 80 et reprise à 80 après redémarrage. Instantané serveur : une seule entrée à 80, aucun doublon. Déconnexion et bibliothèque locale initiale vide vérifiées ; fichier/tunnel et ressources serveur jetables retirés. Preuves et empreinte APK : docs/ANDROID_RECIPE.md.
 
 Le dernier blocage « téléphone verrouillé / restauration cochée non vérifiée / APK non réinstallé » est levé pour ce parcours. Aucun correctif applicatif, nouveau build ou résultat unitaire ajouté ; contrôle documentaire et `git diff --check` seulement en complément de la recette réelle. IMP-007 reste IN_PROGRESS pour l’archive complète (notamment historique distant et futurs objets), et SYN-010 pour la matrice élargie de concurrence/horloges. Aucun push, déploiement ou e-mail externe.
+
+## Validation CI distante — préparation du 21 octobre 2026
+
+Branche `chore/validation-ci-mvp` depuis `ef62a63`. Destination publique confirmée par l’utilisateur : `Hicha-m/manga-management`, initialement vide ; correction du remote local qui pointait vers un autre projet. Déclenchement manuel ajouté au workflow ; tests Flutter alignés sur `--concurrency=1`, déjà validé localement. Priorités actualisées dans AGENTS et ROADMAP : VPS/envoi d’e-mails externes après le MVP ; prochaine séquence CI → contrôles sync → catalogue/matching → premier tracker.
+
+Contrôles de préparation : formatage des 26 fichiers Dart sans changement, structure YAML des trois jobs/événements/permissions/références épinglées et `git diff --check`. Pas de nouveau résultat de build/test applicatif revendiqué pour ces changements de configuration et documentation. BAS-004 reste IN_PROGRESS jusqu’aux preuves des jobs distants. Suivi : docs/CONTINUOUS_INTEGRATION.md.

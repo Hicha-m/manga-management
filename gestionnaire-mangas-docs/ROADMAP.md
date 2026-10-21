@@ -2,6 +2,14 @@
 
 Statut initial : documentation livrée ; développement non commencé. Les phases sont ordonnées par résultat utilisateur et critères vérifiables, sans calendrier fictif.
 
+## Ordre de travail actuel — 21 octobre 2026
+
+1. Observer et corriger la CI distante .NET/Android/Windows sur le dépôt manga confirmé.
+2. Terminer la matrice de synchronisation : conflits, horloges incohérentes, reprise et convergence ; conserver les preuves séparées entre tests simulés, HTTP réels et applications natives.
+3. Avancer le catalogue progressif et le matching explicable, puis un premier tracker dont les capacités sont vérifiées.
+
+Le MVP est développé et testé localement. L’utilisateur reporte le VPS et l’envoi d’e-mails externes après le MVP. Les contrôles Mailpit existants restent des régressions ; compte fournisseur, domaine et délivrabilité ne bloquent pas ce parcours. La version web reste une extension future ; aucune implémentation engagée.
+
 ## Phase 0 — Décisions et socle
 
 Acter stack, stratégie temporelle R2, authentification, numérotation des chapitres et premier tracker. Créer dépôt, projets, configuration exemple, fixture synthétique de 10 000 œuvres, pipeline CI et migrations initiales. Implémenter très tôt un test de sync concurrente et une mesure mémoire serveur.
@@ -63,3 +71,7 @@ Reader de scans, téléchargement de chapitres, commentaires publics, rôles sup
 ## Après le MVP — Suivi des animes
 
 Le 20 octobre 2026, le suivi des animes est confirmé pour plus tard, hors MVP (ADR-024). Priorité au MVP manga : aucune tâche anime ne le bloque et aucun développement anime n’est engagé maintenant. Prévoir modèle/migration, édition locale en épisodes, imports MAL anime et tests d’identité/unité ; appliquer ensuite les mêmes garanties de synchronisation. Suivi dans ANI-001 à ANI-004 ; aucune date de livraison ni lecture vidéo annoncée.
+
+## Après le MVP — Mise en service
+
+Déploiement VPS, configuration des secrets/domaine et vérification de la délivrabilité des e-mails externes sont explicitement différés par l’utilisateur le 21 octobre 2026. Les garanties de sécurité nécessaires avant exposition publique restent obligatoires à ce moment-là ; elles ne transforment pas le développement local en chantier de déploiement.
