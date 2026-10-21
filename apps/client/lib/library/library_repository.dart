@@ -7,15 +7,17 @@ import 'package:uuid/uuid.dart';
 
 import 'library_entry.dart';
 
+part 'library_sync.dart';
+
 class LibraryRepository {
   LibraryRepository._(this.path);
   final String path;
 
-  static Future<LibraryRepository> open(String path) async {
+  static Future<LibraryRepository> open(String path, {String? deviceId}) async {
     final repository = LibraryRepository._(path);
     await repository._run((db) {
       final version = db.userVersion;
-      if (version > 1) {
+      if (version > 2) {
         throw StateError('Version locale plus récente : mise à jour requise.');
       }
       if (version == 0) {
@@ -50,7 +52,7 @@ CREATE TABLE outbox_operation (
 ''');
           db.execute('INSERT INTO local_profile VALUES(1, ?, ?, 1)', [
             const Uuid().v4(),
-            const Uuid().v4(),
+            deviceId ?? const Uuid().v4(),
           ]);
           db.userVersion = 1;
           db.execute('COMMIT');
@@ -58,6 +60,37 @@ CREATE TABLE outbox_operation (
           db.execute('ROLLBACK');
           rethrow;
         }
+      }
+      if (db.userVersion < 2) {
+        db.execute('BEGIN IMMEDIATE');
+        try {
+          db.execute('''
+ALTER TABLE local_library_entry ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE outbox_operation ADD COLUMN acknowledged INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE outbox_operation ADD COLUMN sync_error TEXT;
+ALTER TABLE outbox_operation ADD COLUMN wire_json TEXT;
+ALTER TABLE outbox_operation ADD COLUMN changed_json TEXT;
+ALTER TABLE outbox_operation ADD COLUMN error_resolved INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE sync_base (entity_id TEXT PRIMARY KEY, projection_json TEXT NOT NULL);
+CREATE TABLE sync_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), cursor TEXT, snapshot_id TEXT, snapshot_cursor TEXT, next_after TEXT);
+CREATE TABLE snapshot_seen(entity_id TEXT PRIMARY KEY);
+INSERT INTO sync_state(singleton) VALUES(1);
+CREATE TABLE account_binding(singleton INTEGER PRIMARY KEY CHECK(singleton=1), user_id TEXT NOT NULL, base_url TEXT NOT NULL);
+CREATE INDEX outbox_pending ON outbox_operation(acknowledged,device_seq);
+''');
+          db.userVersion = 2;
+          db.execute('COMMIT');
+        } catch (_) {
+          db.execute('ROLLBACK');
+          rethrow;
+        }
+      }
+      if (deviceId != null &&
+          db
+                  .select('SELECT device_id FROM local_profile')
+                  .single['device_id'] !=
+              deviceId) {
+        throw StateError('Cet espace appartient à une autre installation.');
       }
     });
     return repository;
@@ -94,7 +127,7 @@ CREATE TABLE outbox_operation (
       const owner = '(SELECT profile_id FROM local_profile WHERE singleton=1)';
       final rows = db.select(
         '''SELECT * FROM local_library_entry
-WHERE profile_id=$owner AND (? IS NULL OR position < ?)
+WHERE profile_id=$owner AND deleted=0 AND (? IS NULL OR position < ?)
  AND title LIKE ? ESCAPE '\\' ORDER BY position DESC LIMIT ?''',
         [before, before, '%$escaped%', limit + 1],
       );
@@ -102,7 +135,7 @@ WHERE profile_id=$owner AND (? IS NULL OR position < ?)
           db
                   .select(
                     '''SELECT count(*) AS n FROM local_library_entry
-WHERE profile_id=$owner AND title LIKE ? ESCAPE '\\' ''',
+WHERE profile_id=$owner AND deleted=0 AND title LIKE ? ESCAPE '\\' ''',
                     ['%$escaped%'],
                   )
                   .first['n']
@@ -204,7 +237,7 @@ WHERE id=? AND profile_id=? AND local_revision=?''',
           [id, owner],
         ).first;
         db.execute(
-          'INSERT INTO outbox_operation VALUES(?, ?, ?, ?, ?, 1, ?, ?, ?, ?)',
+          'INSERT INTO outbox_operation(operation_id,profile_id,device_id,device_seq,entity_id,schema_version,payload_json,payload_hash,result_json,created_at) VALUES(?, ?, ?, ?, ?, 1, ?, ?, ?, ?)',
           [
             op,
             owner,
@@ -216,6 +249,21 @@ WHERE id=? AND profile_id=? AND local_revision=?''',
             jsonEncode(Map<String, Object?>.from(result)),
             now,
           ],
+        );
+        final changes = <String, Object?>{
+          if (original == null || original.title != draft.title)
+            'title': draft.title,
+          if (original == null || original.type != draft.type)
+            'type': draft.type.code,
+          if (original == null || original.status != draft.status)
+            'status': draft.status.code,
+          if (original == null ||
+              original.progress?.milli != draft.progress?.milli)
+            'progress': draft.progress?.toString(),
+        };
+        db.execute(
+          'UPDATE outbox_operation SET changed_json=? WHERE operation_id=?',
+          [jsonEncode(changes), op],
         );
         db.execute(
           'UPDATE local_profile SET next_seq=next_seq+1 WHERE singleton=1',

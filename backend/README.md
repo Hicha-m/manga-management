@@ -1,6 +1,6 @@
 # Socle serveur MVP
 
-API ASP.NET Core .NET 9.0.122, PostgreSQL 16, Npgsql 9.0.5 et Google.Apis.Auth 1.77.0. Les versions NuGet transitives sont verrouillées. SQL paramétré explicite, sans ORM ; monolithe initial dans un seul projet, séparé par fonctions. Le client Flutter reste local et ne contacte pas encore cette API.
+API ASP.NET Core .NET 9.0.122, PostgreSQL 16, Npgsql 9.0.5 et Google.Apis.Auth 1.77.0. Les versions NuGet transitives sont verrouillées. SQL paramétré explicite, sans ORM ; monolithe initial dans un seul projet, séparé par fonctions. Le client Flutter peut maintenant utiliser cette API pour le compte e-mail de développement et la bibliothèque synchronisée ; voir ../gestionnaire-mangas-docs/docs/CLIENT_SYNC.md.
 
 ## Démarrage local
 

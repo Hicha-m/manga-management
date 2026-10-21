@@ -38,7 +38,7 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 | LOC-002 DONE | Repository et query paginée locale | LOC-001 | 10 000 entrées sans chargement images massif |
 | LOC-003 DONE | Ajout manuel/provisoire et fiche | LOC-002 | Titre requis, type unique si canonique, missing fields gérés |
 | LOC-004 DONE | Saisie progression, +/− et status | LOC-003, DOMAIN | Baisse acceptée, NULL distinct de 0, erreurs visibles |
-| LOC-005 IN_PROGRESS | Transaction projection + outbox | LOC-004, BAS-005 | Crash après commit : saisie et opération toujours présentes |
+| LOC-005 DONE | Transaction projection + outbox | LOC-004, BAS-005 | Crash après commit : saisie et opération toujours présentes |
 | LOC-006 TODO | Recherche titres/alt titles normalisée | LOC-002, BAS-006 | Accents/variantes, homonymes non fusionnés, p95 mesuré |
 | LOC-007 IN_PROGRESS | UI bibliothèque Windows/Android | LOC-002/004 | Responsive, clavier/tactile, états vide/offline |
 | LOC-008 TODO | Cache cover borné + fallback | LOC-007, Q18 | Cache plafonné ; URL cassée non bloquante |
@@ -53,7 +53,7 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 | SYN-004 IN_PROGRESS | Push idempotent par UUID/hash | SYN-002/003 | Retry même effet ; UUID autre payload refusé |
 | SYN-005 IN_PROGRESS | Change feed commit-ordered et pull | SYN-003 | Deux commits inversés ne provoquent aucune omission |
 | SYN-006 IN_PROGRESS | Snapshot bootstrap paginé cohérent | SYN-005, BAS-007 | Pages à révision R puis delta > R ; mémoire bornée |
-| SYN-007 TODO | Engine client push/pull et retry | LOC-005, SYN-004/005 | Transport coupé puis reprise ; accusés partiels corrects |
+| SYN-007 IN_PROGRESS | Engine client push/pull et retry | LOC-005, SYN-004/005 | Transport coupé puis reprise ; accusés partiels corrects |
 | SYN-008 IN_PROGRESS | Conflits et replay projection optimiste | SYN-001/007 | Variantes conservées ; pas d'écrasement saisie pending |
 | SYN-009 IN_PROGRESS | Tombstones et cursor expiration | SYN-005/007 | Ancien appareil ne ressuscite pas entrée supprimée |
 | SYN-010 TODO | Tests réels deux appareils | SYN-006–009 | 80→20, horloge fausse, outbox durable et convergence |
@@ -241,3 +241,9 @@ Limites : tests et démarrage exécutés sous Linux ; aucun nouveau contrôle Wi
 ## Synchronisation serveur — 21 octobre 2026
 
 ADR-026, branche feat/synchronisation-mvp. Socle précédent revalidé : 20 tests. Nouveau total : 30 tests PostgreSQL réels réussis, puis CLI migration/Kestrel vérifiés. Migration 002, push par appareil, reçus idempotents, fusion par champ et date, feed ordonné au commit, snapshots stables, tombstones/restauration, historique privé limité à 1 000. Test de 1 004 updates avec purge et conservation des reçus ; pas de mesure p95/RAM de production. SYN-003/004/005/006/009 livrés au périmètre serveur initial ; recette client/deux appareils (SYN-007/008/010) et compaction/rétention restent à finir. Aucun tracker, import ou compte Google réel testé. Les dates égales ont un départage stable et les dates incohérentes un rejet visible (détails agent révisables, pas une nouvelle validation utilisateur inventée).
+
+## Client connecté — 21 octobre 2026
+
+ADR-027 et docs/CLIENT_SYNC.md. Connexion e-mail, coffre sécurisé, bases isolées compte/serveur, copie locale explicite, migration SQLite v1 → v2, transport stable, ack/feed atomiques, bootstrap reprenable, retry et refresh sérialisés. Recherche/édition locales maintenues, suppression et historique paginé avec reprise manuelle d’une valeur. LOC-005 DONE au périmètre livré ; SYN-007/008 restent IN_PROGRESS pour recette étendue, SYN-010 reste TODO pour deux appareils physiques.
+
+Preuves : analyse Flutter sans problème ; 21 tests locaux réussis et un test Flutter connecté réel HTTP/Kestrel/PostgreSQL, avec deux SQLite distincts, coffre synthétique, correction 80 → 20 et perte de réponse après commit. Les 30 tests backend restent réussis. APK debug compilé (premier essai 78 s, second 30 s). Les tests ne prétendent pas vérifier le coffre natif ou la convergence UI sur téléphone/PC. Aucun vrai compte Google, e-mail externe ni import de fichiers privés effectué. Windows : analyse et les mêmes 21 tests réussis ; build natif échoué sur atlstr.h absent (composant C++ ATL requis par le plugin). Tentative d’ajout ciblé sans redémarrage : installateur Visual Studio code 5007, aucun succès annoncé. Pré-requis à installer/vérifier avant la recette Windows finale ; limites de production et de rétention restent documentées.

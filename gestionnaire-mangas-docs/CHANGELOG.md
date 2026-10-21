@@ -65,3 +65,9 @@ Les prochaines versions devront mentionner les composants réellement développ�
 
 - Push idempotent, fusion par champ à date de modification, feed ordonné, instantanés et suppressions/restaurations explicites.
 - Historique des 1 000 dernières opérations valides du compte avec valeurs écartées. Trente tests PostgreSQL et démarrage Kestrel vérifiés ; client à raccorder.
+
+## 21 octobre 2026 — Client connecté au MVP
+
+- Connexion e-mail au serveur de développement, jetons dans le coffre plateforme, bibliothèques isolées par compte et serveur.
+- Synchronisation hors ligne/reprise, migration conservatrice et historique paginé. Vingt-et-un tests Flutter locaux et un scénario connecté réel avec deux bases SQLite et perte de réponse validés.
+- Google natif, confirmation e-mail, imports et recette de deux appareils physiques restent à terminer.

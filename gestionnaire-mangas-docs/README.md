@@ -12,7 +12,7 @@ La vision future comprend des notes globales ou par chapitre, de vraies tier lis
 
 ## État réel
 
-Ce dossier conserve la spécification initiale et les évolutions documentées. Le dépôt parent contient désormais un client Flutter avec bibliothèque SQLite locale et un socle d’identité ASP.NET Core/PostgreSQL avec migration et sessions testées. Compte e-mail de production, connexion Flutter, synchronisation, imports, worker et CI restent à développer. Voir le [guide serveur](../backend/README.md). Les commandes réellement disponibles figurent dans le [README du dépôt](../README.md), et l’état détaillé dans TASKS. Voir [le premier incrément local](docs/LOCAL_LIBRARY.md).
+Ce dossier conserve la spécification initiale et les évolutions documentées. Le dépôt parent contient désormais un client Flutter avec bibliothèque SQLite locale et un socle d’identité ASP.NET Core/PostgreSQL avec migration et sessions testées. Connexion e-mail Flutter et synchronisation privée sont désormais raccordées ; compte e-mail de production, Google natif, imports, worker et CI restent à développer. Voir le [guide serveur](../backend/README.md). Les commandes réellement disponibles figurent dans le [README du dépôt](../README.md), et l’état détaillé dans TASKS. Voir [le premier incrément local](docs/LOCAL_LIBRARY.md).
 
 Les mentions **Confirmé**, **Proposé** et **Ouvert** distinguent les demandes établies des choix techniques de travail. Une proposition ne devient pas une validation utilisateur parce qu'elle apparaît dans plusieurs fichiers.
 

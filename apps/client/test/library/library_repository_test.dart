@@ -128,12 +128,12 @@ BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END''',
   test('newer local schema is refused without changing stored data', () async {
     await repo.save(draft('20'));
     final db = sqlite3.open(path);
-    db.userVersion = 2;
+    db.userVersion = 999;
     db.close();
     await expectLater(LibraryRepository.open(path), throwsStateError);
     final check = sqlite3.open(path);
     try {
-      expect(check.userVersion, 2);
+      expect(check.userVersion, 999);
       expect(
         check.select('SELECT count(*) AS n FROM outbox_operation').single['n'],
         1,

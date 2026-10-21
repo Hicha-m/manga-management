@@ -6,7 +6,22 @@ import 'library_entry.dart';
 import 'library_repository.dart';
 
 class LibraryPage extends StatefulWidget {
-  const LibraryPage({super.key, required this.repository});
+  const LibraryPage({
+    super.key,
+    required this.repository,
+    this.accountConnected = false,
+    this.syncMessage,
+    this.syncBusy = false,
+    this.onConnect,
+    this.onLogout,
+    this.onSync,
+    this.onChanged,
+    this.onHistory,
+  });
+  final bool accountConnected, syncBusy;
+  final String? syncMessage;
+  final VoidCallback? onConnect, onLogout, onSync, onChanged;
+  final ValueChanged<LibraryEntry>? onHistory;
   final LibraryRepository repository;
   @override
   State<LibraryPage> createState() => _LibraryPageState();
@@ -26,6 +41,12 @@ class _LibraryPageState extends State<LibraryPage> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant LibraryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.syncBusy && !widget.syncBusy) _load();
   }
 
   @override
@@ -70,6 +91,7 @@ class _LibraryPageState extends State<LibraryPage> {
       builder: (_) => EntryEditor(repository: widget.repository, entry: entry),
     );
     if (saved == true && mounted) {
+      widget.onChanged?.call();
       await _load(reset: true);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -88,6 +110,7 @@ class _LibraryPageState extends State<LibraryPage> {
         ),
         original: entry,
       );
+      widget.onChanged?.call();
       await _load();
     } catch (_) {
       if (mounted) {
@@ -109,7 +132,29 @@ class _LibraryPageState extends State<LibraryPage> {
     final data = _data;
     final disabled = _loading || _saving;
     return Scaffold(
-      appBar: AppBar(title: const Text('Ma bibliothèque')),
+      appBar: AppBar(
+        title: const Text('Ma bibliothèque'),
+        actions: [
+          if (widget.onSync != null)
+            IconButton(
+              tooltip: 'Synchroniser',
+              onPressed: widget.syncBusy ? null : widget.onSync,
+              icon: const Icon(Icons.sync),
+            ),
+          if (widget.accountConnected)
+            IconButton(
+              tooltip: 'Se déconnecter',
+              onPressed: widget.syncBusy ? null : widget.onLogout,
+              icon: const Icon(Icons.logout),
+            )
+          else
+            IconButton(
+              tooltip: 'Se connecter',
+              onPressed: widget.onConnect,
+              icon: const Icon(Icons.person_outline),
+            ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: disabled ? null : () => _edit(),
         icon: const Icon(Icons.add),
@@ -134,7 +179,7 @@ class _LibraryPageState extends State<LibraryPage> {
                     const Text('Enregistré localement • Accessible hors ligne'),
                     const SizedBox(height: 4),
                     Text(
-                      'La synchronisation entre appareils sera ajoutée ensuite.',
+                      widget.syncMessage ?? 'Bibliothèque locale • Connectez un compte pour synchroniser.',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 16),
@@ -220,6 +265,66 @@ class _LibraryPageState extends State<LibraryPage> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                PopupMenuButton<String>(
+                                  tooltip: 'Actions sur la lecture',
+                                  onSelected: (action) async {
+                                    if (action == 'history') {
+                                      widget.onHistory?.call(entry);
+                                    }
+                                    if (action == 'delete') {
+                                      final confirmed = await showDialog<bool>(
+                                        context: context,
+                                        builder: (context) => AlertDialog(
+                                          title: const Text(
+                                            'Supprimer cette lecture ?',
+                                          ),
+                                          content: Text(entry.title),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(context, false),
+                                              child: const Text('Annuler'),
+                                            ),
+                                            FilledButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(context, true),
+                                              child: const Text('Supprimer'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (confirmed == true) {
+                                        try {
+                                          await widget.repository.delete(entry);
+                                          widget.onChanged?.call();
+                                          await _load();
+                                        } catch (_) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(
+                                                  const SnackBar(
+                                                    content: Text(
+                                                      'Suppression non enregistrée. Rouvrez la fiche.',
+                                                    ),
+                                                  ),
+                                                );
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  itemBuilder: (_) => [
+                                    if (widget.onHistory != null)
+                                      const PopupMenuItem(
+                                        value: 'history',
+                                        child: Text('Historique'),
+                                      ),
+                                    const PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text('Supprimer'),
+                                    ),
+                                  ],
+                                ),
                                 IconButton(
                                   tooltip:
                                       'Retirer un chapitre à ${entry.title}',

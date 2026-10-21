@@ -101,3 +101,11 @@ C:\Users\PCH\AppData\Local\Temp\manga-management-verification-d776b5fb4de248989e
 L’exécutable dépend des DLL et du dossier `data` voisins : conserver le dossier Debug complet. Il n’est pas versionné. MSBuild a émis l’avertissement MSB8029 sur l’utilisation du dossier temporaire pour les sorties intermédiaires ; il ne bloque pas ce build ponctuel. Pour le travail Windows régulier, utiliser un répertoire de développement local hors TEMP et lancer `flutter build windows --debug` depuis le client. Aucune distribution release ou signature n’est validée par ce build debug.
 
 Contrôle de démarrage Windows : processus actif après 5 secondes, fenêtre `manga_management` présente et répondante ; fermeture normale de cette seule fenêtre, code de sortie 0. Ce contrôle ne remplace pas une recette de toutes les interactions Windows.
+
+## Stockage sécurisé Windows — 21 octobre 2026
+
+Le nouveau plugin flutter_secure_storage exige les bibliothèques C++ ATL de Visual Studio. L’analyse et les 21 tests du client connecté réussissent sous Windows, mais le build de la copie temporaire échoue avec `atlstr.h` introuvable. Le composant `Microsoft.VisualStudio.Component.VC.ATL` n’est pas détecté. Tentative d’ajout via l’installateur existant, sans redémarrage : retour 5007 ; l’installation et le build ne sont donc pas validés.
+
+Dans Visual Studio Installer, modifier Build Tools 2022 et ajouter **C++ ATL pour les derniers outils de build v143 (x86 et x64)**, puis relancer `flutter build windows --debug`. Conserver le SDK Windows/C++ existant ; aucune réinstallation globale ni rétrogradation de la sécurité du stockage n’est proposée. Référence : [configuration Windows du plugin](https://pub.dev/packages/flutter_secure_storage#windows).
+
+Les sources Windows de vérification sont copiées sans `windows/flutter/ephemeral` ni symlinks/cache Linux. Les avertissements MSB8029 liés au dossier TEMP sont distincts de l’erreur ATL. APK Android debug du client connecté compilé sous WSL ; aucune installation sur le téléphone ni recette de connexion sur deux appareils physiques à cette étape.

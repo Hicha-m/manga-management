@@ -178,3 +178,9 @@ Date : 21 octobre 2026. Choix d’implémentation de l’agent sous l’autorisa
 Projection, horloges par champ, résultat idempotent, événement et historique dans une transaction sérialisée par compte. Séquences contiguës par appareil, reçus préservés ; un rejet de contenu consomme une séquence avec reçu durable, un trou reste RETRY_LATER. Création manuelle initialisée immédiatement ; imports MAX distincts. Suppressions par tombstone, restauration explicite avec révision courante. Historique des 1 000 dernières opérations valides, candidates perdantes incluses, sans purge du feed/reçus.
 
 Bootstrap par copie SQL d’un instantané privé stable à R, pages de 200 puis pull > R ; expiration une heure, trois actifs maximum par compte. Pas de compaction du feed pour ce premier incrément. Trente tests PostgreSQL passent dont une fixture de 1 004 updates avec purge d’historique ; ce temps de test n’est pas un benchmark de production.
+
+## ADR-027 — Raccordement Flutter et isolation des comptes
+
+Date : 21 octobre 2026. Détails d’implémentation agent dans la poursuite autorisée du MVP : HTTP 1.6.0, flutter_secure_storage 11.2.0, une base par couple compte/serveur, liaison vérifiée, migration v1 → v2 préservant le journal. L’espace local existant reste séparé ; copie initiale uniquement après choix explicite et vers un espace vide. Aucune préférence utilisateur nouvelle sur le guest n’est inventée.
+
+Transport figé avant envoi, date originale conservée, accusés et feed atomiques, projection serveur + replay des commandes non acquittées. Instantané reprenable, retry borné et refresh sérialisé avec stockage sécurisé avant réessai. Déconnexion concurrente protégée. HTTPS distant obligatoire ; HTTP debug limité au loopback/émulateur ; pas de redirections de credentials. Le détail est dans CLIENT_SYNC. Google natif, confirmation e-mail et corbeille UI restent à livrer.

@@ -47,7 +47,7 @@ PY
 
 # Exercise the documented migration command, then start an actual Kestrel process.
 dotnet backend/src/Api/bin/Debug/net9.0/Api.dll --migrate > "$log_file" 2>&1
-dotnet backend/src/Api/bin/Debug/net9.0/Api.dll --urls http://127.0.0.1:0 > "$log_file" 2>&1 &
+dotnet backend/src/Api/bin/Debug/net9.0/Api.dll --contentRoot "$PWD/backend/src/Api" --urls http://127.0.0.1:0 > "$log_file" 2>&1 &
 api_pid=$!
 python3 - "$log_file" <<'PYSMOKE'
 import json, re, sys, time, urllib.request, urllib.error
@@ -70,3 +70,12 @@ for _ in range(100):
 else:
     raise RuntimeError('Kestrel did not report a listening address')
 PYSMOKE
+
+if [ "${MANGA_TEST_FLUTTER:-0}" = 1 ]; then
+  live_url="$(python3 - "$log_file" <<'PYURL'
+import re,sys
+print(re.search(r'Now listening on: (http://127\.0\.0\.1:\d+)',open(sys.argv[1]).read()).group(1))
+PYURL
+)"
+  (cd apps/client && MANGA_SYNC_URL="$live_url" flutter test --no-pub test_live/sync_test.dart)
+fi
