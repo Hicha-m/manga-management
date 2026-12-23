@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../catalog/catalog_client.dart';
+import '../catalog/catalog_dialog.dart';
 import '../imports/import_dialog.dart';
 import 'library_entry.dart';
 import 'library_repository.dart';
@@ -18,7 +20,19 @@ class LibraryPage extends StatefulWidget {
     this.onSync,
     this.onChanged,
     this.onHistory,
+    this.onTracker,
+    this.trackerMessage,
+    this.trackerConnected = false,
+    this.dataVersion = 0,
+    this.catalog,
   });
+  final VoidCallback? onTracker;
+  final String? trackerMessage;
+  final bool trackerConnected;
+
+  /// Change quand la bibliothèque a été modifiée hors de cet écran.
+  final int dataVersion;
+  final CatalogClient? catalog;
   final bool accountConnected, syncBusy;
   final String? syncMessage;
   final VoidCallback? onConnect, onLogout, onSync, onChanged;
@@ -37,6 +51,7 @@ class _LibraryPageState extends State<LibraryPage> {
   bool _loading = true;
   bool _saving = false;
   String? _error;
+  ReadingStatus? _filter;
 
   @override
   void initState() {
@@ -47,7 +62,10 @@ class _LibraryPageState extends State<LibraryPage> {
   @override
   void didUpdateWidget(covariant LibraryPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.syncBusy && !widget.syncBusy) _load();
+    if ((oldWidget.syncBusy && !widget.syncBusy) ||
+        oldWidget.dataVersion != widget.dataVersion) {
+      _load();
+    }
   }
 
   @override
@@ -72,6 +90,8 @@ class _LibraryPageState extends State<LibraryPage> {
       final data = await widget.repository.page(
         before: _cursors.last,
         query: _search.text,
+        status: _filter,
+        recentFirst: true,
       );
       if (mounted && request == _request) setState(() => _data = data);
     } catch (_) {
@@ -89,7 +109,11 @@ class _LibraryPageState extends State<LibraryPage> {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => EntryEditor(repository: widget.repository, entry: entry),
+      builder: (_) => EntryEditor(
+        repository: widget.repository,
+        entry: entry,
+        catalog: widget.catalog,
+      ),
     );
     if (saved == true && mounted) {
       widget.onChanged?.call();
@@ -136,6 +160,16 @@ class _LibraryPageState extends State<LibraryPage> {
       appBar: AppBar(
         title: const Text('Ma bibliothèque'),
         actions: [
+          if (widget.onTracker != null)
+            IconButton(
+              tooltip: 'Suivi AniList',
+              icon: Icon(
+                widget.trackerConnected
+                    ? Icons.auto_mode
+                    : Icons.add_link_outlined,
+              ),
+              onPressed: disabled ? null : widget.onTracker,
+            ),
           IconButton(
             tooltip: 'Importer / exporter',
             icon: const Icon(Icons.import_export),
@@ -203,6 +237,11 @@ class _LibraryPageState extends State<LibraryPage> {
                       widget.syncMessage ?? 'Bibliothèque locale • Connectez un compte pour synchroniser.',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                    if (widget.trackerMessage != null)
+                      Text(
+                        widget.trackerMessage!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     const SizedBox(height: 16),
                     TextField(
                       controller: _search,
@@ -220,6 +259,24 @@ class _LibraryPageState extends State<LibraryPage> {
                           () => _load(reset: true),
                         );
                       },
+                    ),
+                    const SizedBox(height: 8),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          for (final status in [null, ...ReadingStatus.values])
+                            ChoiceChip(
+                              label: Text(status?.label ?? 'Tout'),
+                              selected: _filter == status,
+                              onSelected: (_) {
+                                _filter = status;
+                                _load(reset: true);
+                              },
+                            ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -249,11 +306,11 @@ class _LibraryPageState extends State<LibraryPage> {
                               const Icon(Icons.auto_stories_outlined, size: 48),
                               const SizedBox(height: 12),
                               Text(
-                                _search.text.isEmpty
+                                _search.text.isEmpty && _filter == null
                                     ? 'Votre bibliothèque commence ici.'
                                     : 'Aucun titre trouvé.',
                               ),
-                              if (_search.text.isEmpty)
+                              if (_search.text.isEmpty && _filter == null)
                                 const Text(
                                   'Ajoutez votre première lecture avec le bouton +.',
                                 ),
@@ -418,7 +475,13 @@ class _LibraryPageState extends State<LibraryPage> {
 }
 
 class EntryEditor extends StatefulWidget {
-  const EntryEditor({super.key, required this.repository, this.entry});
+  const EntryEditor({
+    super.key,
+    required this.repository,
+    this.entry,
+    this.catalog,
+  });
+  final CatalogClient? catalog;
   final LibraryRepository repository;
   final LibraryEntry? entry;
   @override
@@ -435,12 +498,36 @@ class _EntryEditorState extends State<EntryEditor> {
   late ReadingStatus _status = widget.entry?.status ?? ReadingStatus.planned;
   bool _saving = false;
   String? _error;
+  CatalogWork? _work;
 
   @override
   void dispose() {
     _title.dispose();
     _chapter.dispose();
     super.dispose();
+  }
+
+  Future<void> _choose() async {
+    final work = await showDialog<CatalogWork>(
+      context: context,
+      builder: (_) =>
+          CatalogDialog(client: widget.catalog!, initial: _title.text),
+    );
+    if (work == null || !mounted) return;
+    final known = await widget.repository.entryForReferences(work.references);
+    if (!mounted) return;
+    setState(() {
+      if (known != null) {
+        _error =
+            'Déjà dans votre bibliothèque : « ${known.title} », '
+            '${known.progress == null ? 'chapitre non renseigné' : 'chapitre ${known.progress}'}.';
+        return;
+      }
+      _error = null;
+      _work = work;
+      _title.text = work.title;
+      _type = work.type;
+    });
   }
 
   Future<void> _save() async {
@@ -450,15 +537,18 @@ class _EntryEditorState extends State<EntryEditor> {
       _error = null;
     });
     try {
-      await widget.repository.save(
-        EntryDraft(
-          title: _title.text,
-          type: _type,
-          status: _status,
-          progress: Chapter.parse(_chapter.text),
-        ),
-        original: widget.entry,
+      final draft = EntryDraft(
+        title: _title.text,
+        type: _type,
+        status: _status,
+        progress: Chapter.parse(_chapter.text),
       );
+      final work = _work;
+      if (work == null) {
+        await widget.repository.save(draft, original: widget.entry);
+      } else {
+        await widget.repository.createFromCatalog(draft, work.references);
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {
@@ -497,7 +587,16 @@ class _EntryEditorState extends State<EntryEditor> {
                     v == null || v.trim().isEmpty ? 'Indiquez un titre.' : null,
               ),
               const SizedBox(height: 12),
+              if (widget.entry == null && widget.catalog != null) ...[
+                OutlinedButton.icon(
+                  onPressed: _saving ? null : _choose,
+                  icon: const Icon(Icons.travel_explore),
+                  label: const Text('Chercher dans le catalogue'),
+                ),
+                const SizedBox(height: 12),
+              ],
               DropdownButtonFormField<WorkType>(
+                key: ValueKey(_type),
                 initialValue: _type,
                 decoration: const InputDecoration(labelText: 'Type'),
                 items: WorkType.values
@@ -541,9 +640,10 @@ class _EntryEditorState extends State<EntryEditor> {
                 },
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Entrée personnelle. Le rapprochement avec un catalogue sera ajouté ensuite.',
-              ),
+              if (_work != null)
+                const Text('Œuvre reliée au catalogue.')
+              else if (widget.entry == null)
+                const Text('Titre libre, non relié au catalogue.'),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 16),

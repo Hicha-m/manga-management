@@ -358,12 +358,16 @@ void main() {
           .select('SELECT payload_json FROM outbox_operation')
           .single['payload_json'];
       db.execute('DROP TABLE restored_import_provenance');
+      db.execute('DROP TABLE tracker_account');
+      db.execute('DROP TABLE tracker_state');
+      db.execute('DROP INDEX entry_owner_recent');
+      db.execute('DROP INDEX outbox_entity');
       db.userVersion = 3;
       db.close();
       source = await LibraryRepository.open(source.path);
       final check = sqlite3.open(source.path);
       try {
-        expect(check.userVersion, 4);
+        expect(check.userVersion, 5);
         expect(
           check
               .select('SELECT payload_json FROM outbox_operation')

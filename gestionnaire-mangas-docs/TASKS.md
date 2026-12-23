@@ -93,12 +93,12 @@ Contrôle de l’environnement : `dotnet` introuvable ; `flutter --version` éch
 
 | ID / état | Travail concret | Dépendances | Acceptation |
 | --- | --- | --- | --- |
-| EXT-001 BLOCKED_DECISION | Choisir et vérifier premier provider | Q07/Q08/Q24 | Auth, droits, quotas, scopes, champs et capacité documentés |
+| EXT-001 DONE | Choisir et vérifier premier provider | Q07/Q08/Q24 | Auth, droits, quotas, scopes, champs et capacité documentés |
 | EXT-002 TODO | Interface d'adaptateur + fixtures | EXT-001, BAS-005 | Catalogue et progression distingués ; caps vérifiées |
 | EXT-003 TODO | Connect/renew/disconnect sécurisé | EXT-002, SYN-002 | Token non exposé ; state/redirect vérifiés si OAuth |
-| EXT-004 TODO | Import tracker initial + pagination | EXT-003, IMP-004 | MAX seulement baseline ; corpus/résumé complet |
-| EXT-005 TODO | Sync ordinaire entrante/sortante | EXT-004, SYN-008 | Correction descendante ; écrire seulement binding confirmé |
-| EXT-006 TODO | Anti-écho et timestamp manquant | EXT-005 | Réimport inchangé ne devient pas « nouvelle modification » |
+| EXT-004 IN_PROGRESS | Import tracker initial + pagination | EXT-003, IMP-004 | MAX seulement baseline ; corpus/résumé complet |
+| EXT-005 IN_PROGRESS | Sync ordinaire entrante/sortante | EXT-004, SYN-008 | Correction descendante ; écrire seulement binding confirmé |
+| EXT-006 IN_PROGRESS | Anti-écho et timestamp manquant | EXT-005 | Réimport inchangé ne devient pas « nouvelle modification » |
 | EXT-007 TODO | Refresh ciblé et bouton prioritaire | CAT-008, WRK-001 | Job actif dedup ; quotas/401/429 ; ancienne fiche visible |
 | EXT-008 TODO | Deuxième provider via même contrat | EXT-006/007 | Tests spécifiques ; pas promesse mêmes capacités |
 
@@ -343,3 +343,9 @@ Contrôles de préparation : formatage des 26 fichiers Dart sans changement, str
 BAS-004 passe à DONE : [run GitHub 39659596327](https://github.com/Hicha-m/manga-management/actions/runs/39659596327) du commit `bba67f3` terminé avec les trois jobs en succès, sans relance. Serveur : build/formatage, 51 tests PostgreSQL, migrations/readiness/auth et SMTP/Mailpit réels réussis. Android : formatage/analyse, 55 tests Flutter, 51 tests serveur, les deux parcours Flutter HTTP et SMTP/Mailpit réussis, APK debug compilé. Windows 2022 : analyse, 55 tests Flutter et exécutable debug compilé avec ATL. Journaux et statuts consultés ; liens des jobs dans docs/CONTINUOUS_INTEGRATION.md.
 
 Branche publiée uniquement : `chore/validation-ci-mvp`, sur le dépôt public manga explicitement choisi. Aucun push d’une autre branche, fusion, CD ou déploiement. Le run valide un commit donné ; les publications documentaires suivantes déclenchent leur propre run, dont le résultat n’est pas présumé. Pas de nouvelle recette native sur ces runners. Suite prioritaire : SYN-010 et matrice de synchronisation, puis catalogue/matching et premier tracker vérifié. VPS et e-mails externes restent après le MVP.
+
+## Suivi AniList et catalogue — 23 décembre 2026
+
+Branche `feat/suivi-anilist`, ADR-033, voir docs/TRACKERS.md. Recentrage demandé par l’utilisateur sur sa lecture dans le navigateur : MAL-Sync écrit dans AniList, l’app lit AniList. Livré : lecture automatique d’une liste publique, fusion datée par champ, recherche MangaBaka, filtres par statut, tri par modification récente, application Linux.
+
+EXT-004/005/006 restent IN_PROGRESS : lecture seule, réponses simulées dans les tests, essai réel avec le compte de l’utilisateur à faire. EXT-003 est sans objet tant que l’app n’écrit pas sur AniList. Builds Android et Windows de cette tranche non exécutés.

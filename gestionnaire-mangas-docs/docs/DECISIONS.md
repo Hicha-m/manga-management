@@ -220,3 +220,9 @@ Date : 21 octobre 2026. Besoin confirmé : développement entièrement local, VP
 Choix d’implémentation agent : `Identity__EmailEnabled` prioritaire sur le mode, SMTP via MailKit 4.17.0, API Resend comme premier adaptateur révisable (pas de fournisseur final imposé), file transactionnelle PostgreSQL protégée avec Data Protection et reprise bornée. Hash de code protégé avec contexte par preuve et clés serveur hors DB/dépôt, plutôt qu’un simple hash de six chiffres. LocalMailbox conservée en Development ; pas de relais Mailpit ni d’envoi externe dans les tests.
 
 Migration 004 additive, anciennes preuves invalidées ; clients et serveur mis à jour ensemble. SMTP au moins une fois, doublon d’accusé perdu possible ; API avec idempotence stable. Clés et domaine réels seront configurés par l’utilisateur, jamais communiqués à l’agent. Voir EMAIL_ACCOUNTS.md pour variables, tests, rétention et limites. Cette décision fait évoluer le périmètre local d’ADR-031 ; l’exposition publique reste différée.
+
+## ADR-033 — AniList en lecture seule, alimenté par MAL-Sync
+
+Date : 23 décembre 2026. Demande utilisateur : lire sur PC sans saisie manuelle, puis accord pour avancer avec l’extension. Choix : MAL-Sync plutôt qu’une extension maison, car elle gère déjà comix.li et détecte la fin de chapitre ; AniList comme premier tracker, lu par pseudo public, donc sans jeton ni OAuth ; MangaBaka interrogé à la demande plutôt que copié.
+
+Écartés pour l’instant : extension maison (à reprendre si trop de sites manquent), écriture vers AniList, copie locale du catalogue. Conséquences et règles de fusion dans TRACKERS.md.

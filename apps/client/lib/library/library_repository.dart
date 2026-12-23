@@ -8,10 +8,12 @@ import 'package:uuid/uuid.dart';
 import 'library_entry.dart';
 import 'title_search.dart';
 import '../backup/backup_format.dart';
+import '../trackers/anilist_client.dart';
 
 part 'library_sync.dart';
 part 'library_imports.dart';
 part 'library_backup.dart';
+part 'library_trackers.dart';
 
 class LibraryRepository {
   LibraryRepository._(this.path);
@@ -21,7 +23,7 @@ class LibraryRepository {
     final repository = LibraryRepository._(path);
     await repository._run((db) {
       final version = db.userVersion;
-      if (version > 4) {
+      if (version > 5) {
         throw StateError('Version locale plus récente : mise à jour requise.');
       }
       if (version == 0) {
@@ -118,6 +120,22 @@ CREATE TABLE local_source_binding(namespace TEXT NOT NULL, external_id TEXT NOT 
           rethrow;
         }
       }
+      if (db.userVersion < 5) {
+        db.execute('BEGIN IMMEDIATE');
+        try {
+          db.execute('''
+CREATE TABLE tracker_account(provider TEXT PRIMARY KEY, user_name TEXT NOT NULL, enabled INTEGER NOT NULL, synced_at TEXT);
+CREATE TABLE tracker_state(provider TEXT NOT NULL, external_id TEXT NOT NULL, progress INTEGER NOT NULL, status TEXT NOT NULL, PRIMARY KEY(provider,external_id));
+CREATE INDEX entry_owner_recent ON local_library_entry(profile_id, updated_at DESC, position DESC);
+CREATE INDEX outbox_entity ON outbox_operation(entity_id, device_seq DESC);
+''');
+          db.userVersion = 5;
+          db.execute('COMMIT');
+        } catch (_) {
+          db.execute('ROLLBACK');
+          rethrow;
+        }
+      }
       if (deviceId != null &&
           db
                   .select('SELECT device_id FROM local_profile')
@@ -155,6 +173,8 @@ CREATE TABLE local_source_binding(namespace TEXT NOT NULL, external_id TEXT NOT 
     int? before,
     String query = '',
     int limit = 50,
+    ReadingStatus? status,
+    bool recentFirst = false,
   }) {
     if (limit < 1 || limit > 100) throw ArgumentError.value(limit, 'limit');
     if (query.length > 300) {
@@ -169,20 +189,26 @@ CREATE TABLE local_source_binding(namespace TEXT NOT NULL, external_id TEXT NOT 
       final predicate = escaped.isEmpty
           ? '1=1'
           : r"manga_search(title) LIKE ? ESCAPE '\'";
+      final byStatus = status == null ? '1=1' : 'status=?';
+      final filters = [?status?.code, if (escaped.isNotEmpty) '%$escaped%'];
+      final after = recentFirst
+          ? '(updated_at,position) < (SELECT updated_at,position FROM local_library_entry WHERE position=?)'
+          : 'position < ?';
+      final order = recentFirst
+          ? 'updated_at DESC, position DESC'
+          : 'position DESC';
       final rows = db.select(
         '''SELECT * FROM local_library_entry
-WHERE profile_id=$owner AND deleted=0 AND (? IS NULL OR position < ?)
- AND $predicate ORDER BY position DESC LIMIT ?''',
-        [before, before, if (escaped.isNotEmpty) '%$escaped%', limit + 1],
+WHERE profile_id=$owner AND deleted=0 AND (? IS NULL OR $after)
+ AND $byStatus AND $predicate ORDER BY $order LIMIT ?''',
+        [before, before, ...filters, limit + 1],
       );
       final total =
-          db
-                  .select(
-                    '''SELECT count(*) AS n FROM local_library_entry
-WHERE profile_id=$owner AND deleted=0 AND $predicate ''',
-                    [if (escaped.isNotEmpty) '%$escaped%'],
-                  )
-                  .first['n']
+          db.select(
+                '''SELECT count(*) AS n FROM local_library_entry
+WHERE profile_id=$owner AND deleted=0 AND $byStatus AND $predicate ''',
+                filters,
+              ).first['n']
               as int;
       return LibraryPageData(
         rows.take(limit).map(LibraryEntry.fromMap).toList(),

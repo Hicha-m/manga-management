@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as paths;
 import 'package:path_provider/path_provider.dart';
 
+import 'catalog/catalog_client.dart';
 import 'library/library_entry.dart';
 import 'library/library_page.dart';
 import 'library/library_repository.dart';
@@ -13,6 +14,9 @@ import 'sync/account_dialog.dart';
 import 'sync/api_connection.dart';
 import 'sync/history_dialog.dart';
 import 'sync/sync_controller.dart';
+import 'trackers/anilist_client.dart';
+import 'trackers/tracker_controller.dart';
+import 'trackers/tracker_dialog.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,12 +25,15 @@ void main() {
 
 class _Workspace {
   _Workspace(this.repository, this.directory, {this.api})
-    : sync = api == null ? null : SyncController(repository, api);
+    : sync = api == null ? null : SyncController(repository, api),
+      tracker = TrackerController(repository, AniListClient());
   final LibraryRepository repository;
   final String directory;
   final ApiConnection? api;
   final SyncController? sync;
+  final TrackerController tracker;
   void close() {
+    tracker.dispose();
     sync?.dispose();
     api?.close();
   }
@@ -44,22 +51,46 @@ class _MangaAppState extends State<MangaApp> with WidgetsBindingObserver {
   _Workspace? _current;
   Timer? _timer;
   String? _notice;
+  int _dataVersion = 0;
+  final _catalog = CatalogClient();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) => unawaited(_current?.sync?.synchronize() ?? Future.value()),
-    );
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _refresh());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_current?.sync?.synchronize() ?? Future.value());
+      _refresh();
     }
+  }
+
+  void _refresh({bool force = false}) {
+    final workspace = _current;
+    if (workspace == null) return;
+    unawaited(workspace.sync?.synchronize() ?? Future.value());
+    unawaited(_track(workspace, force: force));
+  }
+
+  Future<void> _track(_Workspace workspace, {bool force = false}) async {
+    if (await workspace.tracker.refresh(force: force)) _trackerChanged();
+  }
+
+  void _trackerChanged() {
+    if (!mounted) return;
+    setState(() => _dataVersion++);
+    unawaited(_current?.sync?.synchronize() ?? Future.value());
+  }
+
+  Future<void> _openTracker(BuildContext context, _Workspace workspace) async {
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => TrackerDialog(controller: workspace.tracker),
+    );
+    if (changed == true) _trackerChanged();
   }
 
   void _changed() {
@@ -68,12 +99,14 @@ class _MangaAppState extends State<MangaApp> with WidgetsBindingObserver {
 
   _Workspace _watch(_Workspace workspace) {
     _current?.sync?.removeListener(_changed);
+    _current?.tracker.removeListener(_changed);
     _current?.close();
     _current = workspace;
     workspace.sync?.addListener(_changed);
+    workspace.tracker.addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && identical(_current, workspace)) {
-        unawaited(workspace.sync?.synchronize() ?? Future.value());
+        _refresh();
       }
     });
     return workspace;
@@ -212,7 +245,9 @@ class _MangaAppState extends State<MangaApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _current?.sync?.removeListener(_changed);
+    _current?.tracker.removeListener(_changed);
     _current?.close();
+    _catalog.close();
     super.dispose();
   }
 
@@ -237,9 +272,14 @@ class _MangaAppState extends State<MangaApp> with WidgetsBindingObserver {
             syncBusy: workspace.sync?.busy ?? false,
             onConnect: () => _connect(context, workspace),
             onLogout: () => _logout(workspace),
-            onSync: workspace.sync == null
+            catalog: _catalog,
+            dataVersion: _dataVersion,
+            trackerConnected: workspace.tracker.account != null,
+            trackerMessage: workspace.tracker.message,
+            onTracker: () => _openTracker(context, workspace),
+            onSync: workspace.sync == null && workspace.tracker.account == null
                 ? null
-                : () => workspace.sync!.synchronize(),
+                : () => _refresh(force: true),
             onChanged: workspace.sync == null
                 ? null
                 : () => unawaited(workspace.sync!.synchronize()),

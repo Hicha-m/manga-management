@@ -35,6 +35,13 @@ Documentation uniquement. Aucun logiciel, connecteur actif ou environnement de p
 - Huit tests sur de vrais fichiers SQLite réussis sous WSL et Windows ; fixture de pagination à 10 000 entrées ; builds debug Android et Windows vérifiés.
 - Synchronisation, compte, import/export et catalogue restent à réaliser. Voir ADR-019, LOCAL_LIBRARY et TASKS pour les preuves et limites.
 
+## 23 décembre 2026 — Suivi AniList
+
+- La bibliothèque se met à jour depuis une liste AniList publique, elle-même remplie par MAL-Sync.
+- Recherche de titres dans MangaBaka à l’ajout d’une œuvre.
+- Filtres par statut et lectures récentes en premier.
+- Application Linux. Migration SQLite v5.
+
 ## À venir
 
 Les prochaines versions devront mentionner les composants réellement développés, migrations, ruptures de contrat et procédures d'upgrade si nécessaires.
