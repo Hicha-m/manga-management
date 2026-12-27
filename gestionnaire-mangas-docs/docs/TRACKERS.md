@@ -32,6 +32,8 @@ La copie complète du catalogue (environ 310 000 séries, 200 Mo compressés par
 
 `flutter build linux --release` (paquets `libgtk-3-dev` et `libsecret-1-dev`), puis `linux/install.sh` copié à côté du binaire installe l’app dans `~/.local/opt/manga-management` avec une entrée de menu.
 
+Bibliothèque système requise : `libGLESv2.so.2` (paquet `libgles2` sous Ubuntu, `libglvnd-gles` sous Fedora). Sans elle, l’app plante avant d’afficher sa fenêtre ; constaté sous Ubuntu 26.04 le 27 décembre 2026. `install.sh` la vérifie.
+
 Le trousseau système n’est interrogé que si un compte a déjà été utilisé sur l’appareil, et après l’affichage de la fenêtre : un trousseau verrouillé ou muet empêchait toute fenêtre d’apparaître. Messages du dernier lancement : `~/.cache/manga-management.log`.
 
 ## Limites

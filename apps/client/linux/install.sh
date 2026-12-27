@@ -6,6 +6,13 @@ source_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 target="$HOME/.local/opt/manga-management"
 [ -x "$source_dir/manga_management" ] || { echo "Application introuvable à côté du script." >&2; exit 1; }
 [ "$source_dir" != "$target" ] || { echo "Lancez le script depuis le dossier décompressé." >&2; exit 1; }
+# Chargée au démarrage par Flutter : son absence fait planter l'app sans message.
+if ! PATH="$PATH:/sbin:/usr/sbin" ldconfig -p | grep -q 'libGLESv2\.so\.2 .*x86-64'; then
+  echo "Il manque la bibliothèque graphique libGLESv2.so.2." >&2
+  echo "Ubuntu ou Debian : sudo apt install libgles2" >&2
+  echo "Fedora : sudo dnf install libglvnd-gles" >&2
+  exit 1
+fi
 mkdir -p "$target" "$HOME/.local/share/applications"
 rm -rf "$target/data" "$target/lib"
 cp -a "$source_dir/manga_management" "$source_dir/data" "$source_dir/lib" "$target/"
