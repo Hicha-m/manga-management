@@ -131,6 +131,14 @@ class _MangaAppState extends State<MangaApp> with WidgetsBindingObserver {
     final guest = await LibraryRepository.open(
       paths.join(directory.path, 'library.sqlite'),
     );
+    // Sous Linux, un trousseau verrouillé bloque tout l'affichage. On ne
+    // l'interroge que si un compte a déjà servi ici, une fois la fenêtre visible.
+    final hasAccount = await directory.list().any(
+      (file) => paths.basename(file.path).startsWith('account-'),
+    );
+    if (!hasAccount) return _watch(_Workspace(guest, directory.path));
+    await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     try {
       final stored = await _vault.read();
       if (stored != null) {

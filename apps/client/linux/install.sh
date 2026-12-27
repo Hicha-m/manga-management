@@ -9,12 +9,23 @@ target="$HOME/.local/opt/manga-management"
 mkdir -p "$target" "$HOME/.local/share/applications"
 rm -rf "$target/data" "$target/lib"
 cp -a "$source_dir/manga_management" "$source_dir/data" "$source_dir/lib" "$target/"
+# Le lanceur garde les messages du dernier démarrage, utiles en cas de panne.
+cat > "$target/lancer.sh" <<'LAUNCHER'
+#!/usr/bin/env bash
+log="${XDG_CACHE_HOME:-$HOME/.cache}/manga-management.log"
+mkdir -p "$(dirname "$log")"
+"$(dirname "${BASH_SOURCE[0]}")/manga_management" "$@" >"$log" 2>&1
+code=$?
+echo "code de sortie : $code" >>"$log"
+exit "$code"
+LAUNCHER
+chmod +x "$target/lancer.sh"
 cat > "$HOME/.local/share/applications/com.example.manga_management.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Manga Management
 Comment=Suivi de lecture manga, manhwa et manhua
-Exec="$target/manga_management"
+Exec="$target/lancer.sh"
 Icon=accessories-dictionary
 Categories=Utility;
 DESKTOP

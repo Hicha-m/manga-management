@@ -32,6 +32,8 @@ La copie complète du catalogue (environ 310 000 séries, 200 Mo compressés par
 
 `flutter build linux --release` (paquets `libgtk-3-dev` et `libsecret-1-dev`), puis `linux/install.sh` copié à côté du binaire installe l’app dans `~/.local/opt/manga-management` avec une entrée de menu.
 
+Le trousseau système n’est interrogé que si un compte a déjà été utilisé sur l’appareil, et après l’affichage de la fenêtre : un trousseau verrouillé ou muet empêchait toute fenêtre d’apparaître. Messages du dernier lancement : `~/.cache/manga-management.log`.
+
 ## Limites
 
 - Les échanges avec AniList et MangaBaka sont testés avec des réponses simulées. **Aucun appel réel n’a encore été vérifié** : les deux sites étaient inaccessibles depuis l’environnement de développement.
