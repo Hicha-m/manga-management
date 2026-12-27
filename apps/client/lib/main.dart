@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as paths;
 import 'package:path_provider/path_provider.dart';
 
 import 'catalog/catalog_client.dart';
+import 'library/cover_cache.dart';
 import 'library/library_entry.dart';
 import 'library/library_page.dart';
 import 'library/library_repository.dart';
@@ -31,9 +33,11 @@ class _Workspace {
   final String directory;
   final ApiConnection? api;
   final SyncController? sync;
+  late final covers = CoverCache(paths.join(directory, 'covers'));
   final TrackerController tracker;
   void close() {
     tracker.dispose();
+    covers.close();
     sync?.dispose();
     api?.close();
   }
@@ -263,7 +267,11 @@ class _MangaAppState extends State<MangaApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Ma bibliothèque',
     theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff42565b)),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xff4fa3b8),
+        brightness: Brightness.dark,
+        surface: Colors.black,
+      ),
       useMaterial3: true,
     ),
     home: FutureBuilder<_Workspace>(
@@ -278,7 +286,10 @@ class _MangaAppState extends State<MangaApp> with WidgetsBindingObserver {
             accountConnected: workspace.api != null,
             syncMessage: workspace.sync?.message ?? _notice,
             syncBusy: workspace.sync?.busy ?? false,
-            onConnect: () => _connect(context, workspace),
+            covers: workspace.covers,
+            // Aucun serveur n'est en ligne : le compte reste réservé au
+            // développement.
+            onConnect: kDebugMode ? () => _connect(context, workspace) : null,
             onLogout: () => _logout(workspace),
             catalog: _catalog,
             dataVersion: _dataVersion,

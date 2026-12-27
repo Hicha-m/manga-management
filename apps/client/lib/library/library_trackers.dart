@@ -13,12 +13,17 @@ class TrackerReport {
     required this.created,
     required this.updated,
     required this.review,
+    this.described = 0,
   });
   final int created, updated;
 
   /// Œuvres liées à plusieurs fiches : aucune n'est modifiée.
   final int review;
+
+  /// Fiches dont la couverture ou les informations ont changé.
+  final int described;
   bool get changed => created + updated > 0;
+  bool get visible => changed || described > 0;
 }
 
 extension LibraryTrackers on LibraryRepository {
@@ -85,7 +90,7 @@ ON CONFLICT(provider) DO UPDATE SET user_name=excluded.user_name,enabled=1,synce
         db.execute('ROLLBACK');
         return const TrackerReport(created: 0, updated: 0, review: 0);
       }
-      var created = 0, updated = 0, review = 0;
+      var created = 0, updated = 0, review = 0, described = 0;
       for (final reading in readings) {
         switch (_applyReading(db, reading)) {
           case _Outcome.created:
@@ -96,18 +101,43 @@ ON CONFLICT(provider) DO UPDATE SET user_name=excluded.user_name,enabled=1,synce
             review++;
           case _Outcome.unchanged:
         }
+        final bound = db.select(
+          'SELECT entity_id FROM local_source_binding WHERE namespace=? AND external_id=?',
+          ['anilist_manga', '${reading.mediaId}'],
+        ).firstOrNull;
+        if (bound != null &&
+            _describe(db, bound['entity_id'] as String, reading.details)) {
+          described++;
+        }
       }
       db.execute('UPDATE tracker_account SET synced_at=? WHERE provider=?', [
         DateTime.now().toUtc().toIso8601String(),
         _anilist,
       ]);
       db.execute('COMMIT');
-      return TrackerReport(created: created, updated: updated, review: review);
+      return TrackerReport(
+        created: created,
+        updated: updated,
+        review: review,
+        described: described,
+      );
     } catch (_) {
       if (!db.autocommit) db.execute('ROLLBACK');
       rethrow;
     }
   });
+}
+
+/// Renvoie true si les informations affichées ont changé.
+bool _describe(Database db, String id, EntryDetails details) {
+  final json = jsonEncode(details.toJson());
+  if (json == '{}') return false;
+  db.execute(
+    '''INSERT INTO entry_details VALUES(?,?,?) ON CONFLICT(entity_id) DO UPDATE
+SET details_json=excluded.details_json,other_titles=excluded.other_titles WHERE details_json<>excluded.details_json''',
+    [id, json, details.otherTitles.join('\n')],
+  );
+  return db.updatedRows > 0;
 }
 
 enum _Outcome { created, updated, unchanged, review }
@@ -280,8 +310,9 @@ extension CatalogEntries on LibraryRepository {
   /// Crée une fiche liée au catalogue, pour que le tracker la retrouve.
   Future<LibraryEntry> createFromCatalog(
     EntryDraft draft,
-    Map<String, String> references,
-  ) => _run((db) {
+    Map<String, String> references, {
+    EntryDetails details = const EntryDetails(),
+  }) => _run((db) {
     db.execute('BEGIN IMMEDIATE');
     try {
       final known = _entriesFor(db, references);
@@ -305,6 +336,7 @@ extension CatalogEntries on LibraryRepository {
           [ref.key, ref.value, id],
         );
       }
+      _describe(db, id, details);
       db.execute('COMMIT');
       return entry;
     } catch (_) {

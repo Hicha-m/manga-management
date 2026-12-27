@@ -212,6 +212,7 @@ void main() {
         .values
         .toList();
     // Restore the actual version-1 columns while keeping their constraints.
+    db.execute('DROP TABLE entry_details');
     db.execute('DROP TABLE tracker_account');
     db.execute('DROP TABLE tracker_state');
     db.execute('DROP INDEX entry_owner_recent');

@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:uuid/uuid.dart';
 
+import 'entry_details.dart';
 import 'library_entry.dart';
 import 'title_search.dart';
 import '../backup/backup_format.dart';
@@ -23,7 +24,7 @@ class LibraryRepository {
     final repository = LibraryRepository._(path);
     await repository._run((db) {
       final version = db.userVersion;
-      if (version > 5) {
+      if (version > 6) {
         throw StateError('Version locale plus récente : mise à jour requise.');
       }
       if (version == 0) {
@@ -136,6 +137,19 @@ CREATE INDEX outbox_entity ON outbox_operation(entity_id, device_seq DESC);
           rethrow;
         }
       }
+      if (db.userVersion < 6) {
+        db.execute('BEGIN IMMEDIATE');
+        try {
+          db.execute(
+            'CREATE TABLE entry_details(entity_id TEXT PRIMARY KEY REFERENCES local_library_entry(id), details_json TEXT NOT NULL, other_titles TEXT NOT NULL)',
+          );
+          db.userVersion = 6;
+          db.execute('COMMIT');
+        } catch (_) {
+          db.execute('ROLLBACK');
+          rethrow;
+        }
+      }
       if (deviceId != null &&
           db
                   .select('SELECT device_id FROM local_profile')
@@ -188,9 +202,12 @@ CREATE INDEX outbox_entity ON outbox_operation(entity_id, device_seq DESC);
       const owner = '(SELECT profile_id FROM local_profile WHERE singleton=1)';
       final predicate = escaped.isEmpty
           ? '1=1'
-          : r"manga_search(title) LIKE ? ESCAPE '\'";
+          : r"(manga_search(title) LIKE ? ESCAPE '\' OR id IN (SELECT entity_id FROM entry_details WHERE manga_search(other_titles) LIKE ? ESCAPE '\'))";
       final byStatus = status == null ? '1=1' : 'status=?';
-      final filters = [?status?.code, if (escaped.isNotEmpty) '%$escaped%'];
+      final filters = [
+        ?status?.code,
+        if (escaped.isNotEmpty) ...['%$escaped%', '%$escaped%'],
+      ];
       final after = recentFirst
           ? '(updated_at,position) < (SELECT updated_at,position FROM local_library_entry WHERE position=?)'
           : 'position < ?';
@@ -198,8 +215,8 @@ CREATE INDEX outbox_entity ON outbox_operation(entity_id, device_seq DESC);
           ? 'updated_at DESC, position DESC'
           : 'position DESC';
       final rows = db.select(
-        '''SELECT * FROM local_library_entry
-WHERE profile_id=$owner AND deleted=0 AND (? IS NULL OR $after)
+        '''SELECT *,(SELECT details_json FROM entry_details WHERE entity_id=id) AS details_json
+FROM local_library_entry WHERE profile_id=$owner AND deleted=0 AND (? IS NULL OR $after)
  AND $byStatus AND $predicate ORDER BY $order LIMIT ?''',
         [before, before, ...filters, limit + 1],
       );

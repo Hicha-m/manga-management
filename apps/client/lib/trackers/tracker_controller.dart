@@ -75,7 +75,7 @@ class TrackerController extends ChangeNotifier {
       final report = await repository.applyTracker(current.userName, readings);
       account = await repository.trackerAccount();
       message = account == null ? null : _describe(report);
-      return report.changed;
+      return report.visible;
     } on TrackerError catch (error) {
       if (error.retryAfter != null) _notBefore = _now().add(error.retryAfter!);
       message = '${error.message} Vos lectures locales sont conservées.';

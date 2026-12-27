@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../library/entry_details.dart';
 import '../library/library_entry.dart';
 
 class CatalogError implements Exception {
@@ -19,7 +20,9 @@ class CatalogWork {
     required this.type,
     required this.year,
     required this.references,
+    this.details = const EntryDetails(),
   });
+  final EntryDetails details;
   final String title;
   final String? otherTitle;
   final WorkType type;
@@ -100,7 +103,28 @@ class CatalogClient {
       },
       year: item['year'] as int?,
       references: {'mal_manga': ?mal, 'anilist_manga': ?anilist},
+      details: EntryDetails(
+        cover: _cover(item['cover']),
+        description: EntryDetails.plainText(item['description'] as String?),
+        genres: (item['genres'] as List? ?? const [])
+            .whereType<String>()
+            .toList(),
+        otherTitles: [?other],
+        chapters: int.tryParse('${item['total_chapters'] ?? ''}'),
+        year: item['year'] as int?,
+        siteUrl: anilist == null ? null : 'https://anilist.co/manga/$anilist',
+      ),
     );
+  }
+
+  static String? _cover(Object? cover) {
+    if (cover is! Map) return null;
+    for (final size in ['x350', 'x250', 'raw']) {
+      final image = cover[size];
+      final url = image is Map ? image['x1'] ?? image['url'] : null;
+      if (url is String && url.isNotEmpty) return url;
+    }
+    return null;
   }
 
   void close() => _client.close();

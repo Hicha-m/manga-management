@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../library/entry_details.dart';
 import '../library/library_entry.dart';
 
 /// Erreur affichable telle quelle à l'utilisateur.
@@ -24,7 +25,9 @@ class RemoteReading {
     required this.status,
     required this.progress,
     required this.updatedAt,
+    this.details = const EntryDetails(),
   });
+  final EntryDetails details;
   final int mediaId;
   final int? malId;
   final String title;
@@ -53,12 +56,22 @@ query ($name: String, $chunk: Int, $perChunk: Int) {
         status
         progress
         updatedAt
+        score(format: POINT_10_DECIMAL)
         media {
           id
           idMal
           format
           countryOfOrigin
           title { english romaji native }
+          synonyms
+          coverImage { large }
+          description(asHtml: false)
+          genres
+          chapters
+          status
+          averageScore
+          siteUrl
+          startDate { year }
         }
       }
     }
@@ -94,10 +107,18 @@ query ($name: String, $chunk: Int, $perChunk: Int) {
     final status = _statuses[entry['status']];
     if (media is! Map || media['id'] is! int || status == null) return null;
     final titles = media['title'] as Map? ?? const {};
-    final title = ['english', 'romaji', 'native']
-        .map((key) => (titles[key] as String? ?? '').trim())
-        .firstWhere((value) => value.isNotEmpty, orElse: () => '');
-    if (title.isEmpty) return null;
+    final names = {
+      for (final name in [
+        titles['english'],
+        titles['romaji'],
+        titles['native'],
+        ...media['synonyms'] as List? ?? const [],
+      ])
+        if (name is String && name.trim().isNotEmpty) name.trim(),
+    };
+    if (names.isEmpty) return null;
+    final title = names.first;
+    final score = (entry['score'] as num? ?? 0).toDouble();
     final seconds = entry['updatedAt'] as int? ?? 0;
     return RemoteReading(
       mediaId: media['id'] as int,
@@ -116,6 +137,27 @@ query ($name: String, $chunk: Int, $perChunk: Int) {
       updatedAt: seconds <= 0
           ? null
           : DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true),
+      details: EntryDetails(
+        cover: (media['coverImage'] as Map?)?['large'] as String?,
+        description: EntryDetails.plainText(media['description'] as String?),
+        genres: (media['genres'] as List? ?? const [])
+            .whereType<String>()
+            .toList(),
+        otherTitles: names.skip(1).toList(),
+        chapters: media['chapters'] as int?,
+        publication: switch (media['status']) {
+          'RELEASING' => 'En parution',
+          'FINISHED' => 'Parution terminée',
+          'HIATUS' => 'Parution en pause',
+          'CANCELLED' => 'Parution arrêtée',
+          'NOT_YET_RELEASED' => 'À paraître',
+          _ => null,
+        },
+        year: (media['startDate'] as Map?)?['year'] as int?,
+        averageScore: media['averageScore'] as int?,
+        myScore: score > 0 ? score : null,
+        siteUrl: media['siteUrl'] as String?,
+      ),
     );
   }
 

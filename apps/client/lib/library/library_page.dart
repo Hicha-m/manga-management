@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../catalog/catalog_client.dart';
 import '../catalog/catalog_dialog.dart';
 import '../imports/import_dialog.dart';
+import 'cover_cache.dart';
+import 'entry_dialog.dart';
 import 'library_entry.dart';
 import 'library_repository.dart';
 
@@ -25,7 +27,9 @@ class LibraryPage extends StatefulWidget {
     this.trackerConnected = false,
     this.dataVersion = 0,
     this.catalog,
+    this.covers,
   });
+  final CoverCache? covers;
   final VoidCallback? onTracker;
   final String? trackerMessage;
   final bool trackerConnected;
@@ -49,7 +53,6 @@ class _LibraryPageState extends State<LibraryPage> {
   Timer? _debounce;
   int _request = 0;
   bool _loading = true;
-  bool _saving = false;
   String? _error;
   ReadingStatus? _filter;
 
@@ -113,6 +116,7 @@ class _LibraryPageState extends State<LibraryPage> {
         repository: widget.repository,
         entry: entry,
         catalog: widget.catalog,
+        covers: widget.covers,
       ),
     );
     if (saved == true && mounted) {
@@ -126,36 +130,103 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
-  Future<void> _step(LibraryEntry entry, int delta) async {
-    setState(() => _saving = true);
+  Future<LibraryEntry?> _step(LibraryEntry entry, int delta) async {
     try {
-      await widget.repository.save(
+      final saved = await widget.repository.save(
         entry.draft(
           progress: Chapter.fromMilli(entry.progress!.milli + delta * 1000),
         ),
         original: entry,
       );
       widget.onChanged?.call();
-      await _load();
+      if (mounted) await _load();
+      return saved.withDetails(entry.details);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _open(LibraryEntry entry) async {
+    var current = entry;
+    final action = await showDialog<EntryAction>(
+      context: context,
+      builder: (_) => EntryDialog(
+        entry: entry,
+        covers: widget.covers,
+        canShowHistory: widget.onHistory != null,
+        onStep: (entry, delta) async {
+          final next = await _step(entry, delta);
+          if (next != null) current = next;
+          return next;
+        },
+      ),
+    );
+    if (!mounted) return;
+    switch (action) {
+      case EntryAction.edit:
+        await _edit(current);
+      case EntryAction.history:
+        widget.onHistory?.call(current);
+      case EntryAction.delete:
+        await _delete(current);
+      case null:
+    }
+  }
+
+  Future<void> _delete(LibraryEntry entry) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Supprimer cette lecture ?'),
+        content: Text(entry.title),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await widget.repository.delete(entry);
+      widget.onChanged?.call();
+      if (mounted) await _load();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'Modification non enregistrée. Rouvrez la fiche et réessayez.',
-            ),
+            content: Text('Suppression non enregistrée. Rouvrez la fiche.'),
           ),
         );
       }
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _import() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => ImportDialog(
+        repository: widget.repository,
+        onChanged: () {
+          widget.onChanged?.call();
+          if (mounted) unawaited(_load(reset: true));
+        },
+      ),
+    );
+    if (mounted) await _load(reset: true);
   }
 
   @override
   Widget build(BuildContext context) {
     final data = _data;
-    final disabled = _loading || _saving;
+    final status = [?widget.syncMessage, ?widget.trackerMessage].join(' • ');
+    final filtered = _search.text.isNotEmpty || _filter != null;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Ma bibliothèque'),
@@ -168,41 +239,26 @@ class _LibraryPageState extends State<LibraryPage> {
                     ? Icons.auto_mode
                     : Icons.add_link_outlined,
               ),
-              onPressed: disabled ? null : widget.onTracker,
+              onPressed: _loading ? null : widget.onTracker,
             ),
-          IconButton(
-            tooltip: 'Importer / exporter',
-            icon: const Icon(Icons.import_export),
-            onPressed: disabled
-                ? null
-                : () async {
-                    await showDialog<void>(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (_) => ImportDialog(
-                        repository: widget.repository,
-                        onChanged: () {
-                          widget.onChanged?.call();
-                          if (mounted) unawaited(_load(reset: true));
-                        },
-                      ),
-                    );
-                    if (mounted) await _load(reset: true);
-                  },
-          ),
           if (widget.onSync != null)
             IconButton(
               tooltip: 'Synchroniser',
               onPressed: widget.syncBusy ? null : widget.onSync,
               icon: const Icon(Icons.sync),
             ),
+          IconButton(
+            tooltip: 'Importer / exporter',
+            icon: const Icon(Icons.import_export),
+            onPressed: _loading ? null : _import,
+          ),
           if (widget.accountConnected)
             IconButton(
               tooltip: 'Se déconnecter',
               onPressed: widget.syncBusy ? null : widget.onLogout,
               icon: const Icon(Icons.logout),
             )
-          else
+          else if (widget.onConnect != null)
             IconButton(
               tooltip: 'Se connecter',
               onPressed: widget.onConnect,
@@ -211,263 +267,218 @@ class _LibraryPageState extends State<LibraryPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: disabled ? null : () => _edit(),
+        onPressed: _loading ? null : () => _edit(),
         icon: const Icon(Icons.add),
         label: const Text('Ajouter une œuvre'),
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1000),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Vos lectures, à votre rythme.',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text('Enregistré localement • Accessible hors ligne'),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.syncMessage ?? 'Bibliothèque locale • Connectez un compte pour synchroniser.',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: _search,
+                  decoration: const InputDecoration(
+                    labelText: 'Rechercher un titre',
+                    prefixIcon: Icon(Icons.search),
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onChanged: (_) {
+                    _debounce?.cancel();
+                    // Invalidate a previous query immediately, before the debounce.
+                    _request++;
+                    _debounce = Timer(
+                      const Duration(milliseconds: 250),
+                      () => _load(reset: true),
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      for (final status in [null, ...ReadingStatus.values])
+                        ChoiceChip(
+                          label: Text(status?.label ?? 'Tout'),
+                          selected: _filter == status,
+                          onSelected: (_) {
+                            _filter = status;
+                            _load(reset: true);
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+                if (status.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      status,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
-                    if (widget.trackerMessage != null)
-                      Text(
-                        widget.trackerMessage!,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _search,
-                      decoration: const InputDecoration(
-                        labelText: 'Rechercher un titre',
-                        prefixIcon: Icon(Icons.search),
-                        border: OutlineInputBorder(),
-                      ),
-                      onChanged: (_) {
-                        _debounce?.cancel();
-                        // Invalidate a previous query immediately, before the debounce.
-                        _request++;
-                        _debounce = Timer(
-                          const Duration(milliseconds: 250),
-                          () => _load(reset: true),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        spacing: 8,
+                  ),
+              ],
+            ),
+          ),
+          if (_loading && data == null) const LinearProgressIndicator(),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  Text(_error!),
+                  TextButton(
+                    onPressed: () => _load(),
+                    child: const Text('Réessayer'),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: data == null
+                ? const SizedBox()
+                : data.entries.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          for (final status in [null, ...ReadingStatus.values])
-                            ChoiceChip(
-                              label: Text(status?.label ?? 'Tout'),
-                              selected: _filter == status,
-                              onSelected: (_) {
-                                _filter = status;
-                                _load(reset: true);
-                              },
+                          const Icon(Icons.auto_stories_outlined, size: 48),
+                          const SizedBox(height: 12),
+                          Text(
+                            filtered
+                                ? 'Aucun titre trouvé.'
+                                : 'Votre bibliothèque commence ici.',
+                          ),
+                          if (!filtered)
+                            const Text(
+                              'Reliez AniList avec l’icône de lien, ou ajoutez une œuvre.',
+                              textAlign: TextAlign.center,
                             ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-              if (_loading) const LinearProgressIndicator(),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      Text(_error!),
-                      TextButton(
-                        onPressed: () => _load(),
-                        child: const Text('Réessayer'),
-                      ),
-                    ],
-                  ),
-                ),
-              Expanded(
-                child: data == null || data.entries.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.auto_stories_outlined, size: 48),
-                              const SizedBox(height: 12),
-                              Text(
-                                _search.text.isEmpty && _filter == null
-                                    ? 'Votre bibliothèque commence ici.'
-                                    : 'Aucun titre trouvé.',
-                              ),
-                              if (_search.text.isEmpty && _filter == null)
-                                const Text(
-                                  'Ajoutez votre première lecture avec le bouton +.',
-                                ),
-                            ],
-                          ),
+                  )
+                : GridView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 190,
+                          mainAxisExtent: 350,
+                          crossAxisSpacing: 14,
+                          mainAxisSpacing: 14,
                         ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        itemCount: data.entries.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final entry = data.entries[index];
-                          return ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 8,
-                            ),
-                            title: Text(
-                              entry.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              '${entry.type.label} · ${entry.status.label}\n'
-                              '${entry.progress == null ? 'Chapitre non renseigné' : 'Chapitre ${entry.progress}'}',
-                            ),
-                            isThreeLine: true,
-                            onTap: disabled ? null : () => _edit(entry),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                PopupMenuButton<String>(
-                                  tooltip: 'Actions sur la lecture',
-                                  onSelected: (action) async {
-                                    if (action == 'history') {
-                                      widget.onHistory?.call(entry);
-                                    }
-                                    if (action == 'delete') {
-                                      final confirmed = await showDialog<bool>(
-                                        context: context,
-                                        builder: (context) => AlertDialog(
-                                          title: const Text(
-                                            'Supprimer cette lecture ?',
-                                          ),
-                                          content: Text(entry.title),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () =>
-                                                  Navigator.pop(context, false),
-                                              child: const Text('Annuler'),
-                                            ),
-                                            FilledButton(
-                                              onPressed: () =>
-                                                  Navigator.pop(context, true),
-                                              child: const Text('Supprimer'),
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                      if (confirmed == true) {
-                                        try {
-                                          await widget.repository.delete(entry);
-                                          widget.onChanged?.call();
-                                          await _load();
-                                        } catch (_) {
-                                          if (context.mounted) {
-                                            ScaffoldMessenger.of(context)
-                                                .showSnackBar(
-                                                  const SnackBar(
-                                                    content: Text(
-                                                      'Suppression non enregistrée. Rouvrez la fiche.',
-                                                    ),
-                                                  ),
-                                                );
-                                          }
-                                        }
-                                      }
-                                    }
-                                  },
-                                  itemBuilder: (_) => [
-                                    if (widget.onHistory != null)
-                                      const PopupMenuItem(
-                                        value: 'history',
-                                        child: Text('Historique'),
-                                      ),
-                                    const PopupMenuItem(
-                                      value: 'delete',
-                                      child: Text('Supprimer'),
-                                    ),
-                                  ],
-                                ),
-                                IconButton(
-                                  tooltip:
-                                      'Retirer un chapitre à ${entry.title}',
-                                  onPressed:
-                                      disabled ||
-                                          entry.progress == null ||
-                                          entry.progress!.milli < 1000
-                                      ? null
-                                      : () => _step(entry, -1),
-                                  icon: const Icon(Icons.remove),
-                                ),
-                                IconButton(
-                                  tooltip:
-                                      'Ajouter un chapitre à ${entry.title}',
-                                  onPressed:
-                                      disabled ||
-                                          entry.progress == null ||
-                                          entry.progress!.milli >
-                                              Chapter.maxMilli - 1000
-                                      ? null
-                                      : () => _step(entry, 1),
-                                  icon: const Icon(Icons.add),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-              ),
-              if (data != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 90),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton(
-                        tooltip: 'Page précédente',
-                        onPressed: disabled || _cursors.length == 1
-                            ? null
-                            : () {
-                                _cursors.removeLast();
-                                _load();
-                              },
-                        icon: const Icon(Icons.chevron_left),
-                      ),
-                      Flexible(
-                        child: Text(
-                          '${data.total} œuvre${data.total == 1 ? '' : 's'} · Page ${_cursors.length}',
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Page suivante',
-                        onPressed: disabled || !data.hasMore
-                            ? null
-                            : () {
-                                _cursors.add(data.entries.last.position);
-                                _load();
-                              },
-                        icon: const Icon(Icons.chevron_right),
-                      ),
-                    ],
+                    itemCount: data.entries.length,
+                    itemBuilder: (context, index) {
+                      final entry = data.entries[index];
+                      return EntryCard(
+                        key: ValueKey(entry.id),
+                        entry: entry,
+                        covers: widget.covers,
+                        onTap: () => _open(entry),
+                      );
+                    },
                   ),
-                ),
-            ],
           ),
+          if (data != null)
+            Padding(
+              // Laisse la place au bouton d'ajout.
+              padding: const EdgeInsets.fromLTRB(8, 8, 210, 20),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Page précédente',
+                    onPressed: _loading || _cursors.length == 1
+                        ? null
+                        : () {
+                            _cursors.removeLast();
+                            _load();
+                          },
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Flexible(
+                    child: Text(
+                      '${data.total} œuvre${data.total == 1 ? '' : 's'} · Page ${_cursors.length}',
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Page suivante',
+                    onPressed: _loading || !data.hasMore
+                        ? null
+                        : () {
+                            _cursors.add(data.entries.last.position);
+                            _load();
+                          },
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class EntryCard extends StatelessWidget {
+  const EntryCard({
+    super.key,
+    required this.entry,
+    required this.covers,
+    required this.onTap,
+  });
+  final LibraryEntry entry;
+  final CoverCache? covers;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Cover(url: entry.details?.cover, cache: covers),
+            ),
+            LinearProgressIndicator(value: entry.completion ?? 0, minHeight: 3),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Deux lignes réservées : les cartes restent alignées.
+                  Text(
+                    '${entry.title}\n',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall,
+                  ),
+                  for (final line in [
+                    entry.progressLabel,
+                    '${entry.type.label} · ${entry.status.label}',
+                  ])
+                    Text(
+                      line,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall,
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -480,7 +491,9 @@ class EntryEditor extends StatefulWidget {
     required this.repository,
     this.entry,
     this.catalog,
+    this.covers,
   });
+  final CoverCache? covers;
   final CatalogClient? catalog;
   final LibraryRepository repository;
   final LibraryEntry? entry;
@@ -510,8 +523,11 @@ class _EntryEditorState extends State<EntryEditor> {
   Future<void> _choose() async {
     final work = await showDialog<CatalogWork>(
       context: context,
-      builder: (_) =>
-          CatalogDialog(client: widget.catalog!, initial: _title.text),
+      builder: (_) => CatalogDialog(
+        client: widget.catalog!,
+        covers: widget.covers,
+        initial: _title.text,
+      ),
     );
     if (work == null || !mounted) return;
     final known = await widget.repository.entryForReferences(work.references);
@@ -547,7 +563,11 @@ class _EntryEditorState extends State<EntryEditor> {
       if (work == null) {
         await widget.repository.save(draft, original: widget.entry);
       } else {
-        await widget.repository.createFromCatalog(draft, work.references);
+        await widget.repository.createFromCatalog(
+          draft,
+          work.references,
+          details: work.details,
+        );
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {

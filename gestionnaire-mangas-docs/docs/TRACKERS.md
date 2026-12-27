@@ -11,6 +11,16 @@ Bouton **Suivi AniList** de la bibliothèque, puis pseudo AniList. Le profil doi
 
 L’app n’écrit jamais sur AniList : une correction faite dans l’app reste dans l’app.
 
+## À quoi sert l’app
+
+- **Reprendre une lecture** : grille des couvertures, lectures récentes en premier, fiche avec résumé et bouton qui cherche le titre sur comix.li.
+- **Garder une copie** : la bibliothèque et les couvertures déjà vues restent sur le PC, même si AniList est inaccessible. L’export produit un fichier de sauvegarde.
+- **Chercher** : dans sa liste, y compris par titre alternatif, et dans tout le catalogue à l’ajout.
+
+MAL-Sync reste l’outil pour noter les chapitres. Aucun compte n’est nécessaire : la connexion au serveur, qui n’est pas en ligne, n’apparaît que dans les versions de développement.
+
+Les informations publiques (couverture, résumé, genres, total de chapitres) viennent d’AniList à chaque lecture, ou de MangaBaka à l’ajout. Elles sont dans la table locale `entry_details` (migration v5 → v6), hors synchronisation et hors sauvegarde.
+
 ## Règles de fusion
 
 - Rapprochement par identifiant MAL ou AniList seulement, jamais par titre. Les imports Comick et MAL portent déjà ces identifiants. Une fiche saisie à la main sans passer par le catalogue n’en a pas : elle peut coexister avec celle d’AniList.

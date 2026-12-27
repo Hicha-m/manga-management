@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:manga_management/catalog/catalog_client.dart';
+import 'package:manga_management/library/cover_cache.dart';
+import 'package:manga_management/library/entry_details.dart';
+import 'package:manga_management/library/entry_dialog.dart';
 import 'package:manga_management/library/library_entry.dart';
 import 'package:manga_management/library/library_page.dart';
 import 'package:manga_management/library/library_repository.dart';
@@ -18,7 +21,9 @@ RemoteReading reading(
   int? mal = 20,
   ReadingStatus status = ReadingStatus.reading,
   DateTime? at,
+  EntryDetails details = const EntryDetails(),
 }) => RemoteReading(
+  details: details,
   mediaId: id,
   malId: mal,
   title: 'Titre $id',
@@ -191,6 +196,120 @@ void main() {
     expect(second.id, isNot(first.id));
     await apply(reading(7, at: future));
     expect('${(await only()).progress}', '7');
+  });
+
+  group('informations des œuvres', () {
+    const details = EntryDetails(
+      cover: 'https://images.test/a.jpg',
+      otherTitles: ['Na Honjaman Level Up'],
+      chapters: 200,
+      genres: ['Action'],
+      description: 'Un résumé.',
+      siteUrl: 'https://anilist.co/manga/10',
+    );
+
+    test('arrivent sans nouveau chapitre et servent à la recherche', () async {
+      await apply(reading(50, at: past));
+      final report = await apply(reading(50, at: past, details: details));
+      expect(report.changed, isFalse);
+      expect(report.visible, isTrue);
+      expect(
+        (await apply(reading(50, at: past, details: details))).visible,
+        isFalse,
+      );
+      final found = await repo.page(query: 'honjaman');
+      expect(found.total, 1);
+      expect(found.entries.single.details!.cover, details.cover);
+      expect(found.entries.single.progressLabel, 'Chapitre 50 / 200');
+      expect(found.entries.single.completion, .25);
+      // Rien de public ne part dans les opérations personnelles.
+      expect((await repo.syncCounts()).pending, 1);
+    });
+
+    test('un total dépassé n’est pas affiché', () async {
+      await apply(reading(201, at: past, details: details));
+      expect((await only()).progressLabel, 'Chapitre 201');
+      expect((await only()).completion, isNull);
+    });
+
+    test('le résumé perd ses balises', () {
+      expect(
+        EntryDetails.plainText('A &amp; <i>B</i><br><br>\nC'),
+        'A & B\n\nC',
+      );
+      expect(EntryDetails.plainText('<br>'), isNull);
+    });
+
+    test('une couverture n’est téléchargée qu’une fois', () async {
+      var calls = 0, fail = true;
+      CoverCache cache() => CoverCache(
+        '${directory.path}/covers',
+        transport: MockClient((_) async {
+          calls++;
+          return fail
+              ? http.Response('', 500)
+              : http.Response.bytes([1, 2], 200);
+        }),
+      );
+      final first = cache();
+      expect(await first.get(details.cover!), isNull);
+      fail = false;
+      expect((await first.get(details.cover!))!.readAsBytesSync(), [1, 2]);
+      expect(await cache().get(details.cover!), isNotNull);
+      expect(calls, 2);
+      expect(await first.get('http://images.test/a.jpg'), isNull);
+    });
+
+    for (final size in const [Size(390, 844), Size(1280, 720)]) {
+      testWidgets('la fiche tient dans ${size.width.toInt()} px', (
+        tester,
+      ) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final entry = LibraryEntry(
+          id: 'a',
+          position: 1,
+          title: 'Solo & Cie',
+          type: WorkType.manhwa,
+          status: ReadingStatus.reading,
+          progress: Chapter.parse('50'),
+          localRevision: 1,
+          details: details,
+        );
+        final opened = <Uri>[];
+        final steps = <int>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: EntryDialog(
+                entry: entry,
+                covers: null,
+                canShowHistory: false,
+                onStep: (entry, delta) async {
+                  steps.add(delta);
+                  return null;
+                },
+                openUrl: (url) async {
+                  opened.add(url);
+                  return true;
+                },
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('Chapitre 50 / 200'), findsOneWidget);
+        await tester.tap(find.text('Lire sur comix.li'));
+        expect(opened.single.host, 'comix.li');
+        expect(opened.single.queryParameters['q'], 'Solo & Cie');
+        await tester.tap(find.byTooltip('Ajouter un chapitre'));
+        await tester.pump();
+        expect(steps, [1]);
+        expect(find.textContaining('non enregistrée'), findsOneWidget);
+      });
+    }
   });
 
   test('page récente : ordre, filtre et pagination', () async {

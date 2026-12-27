@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../library/cover_cache.dart';
 import 'catalog_client.dart';
 
 /// Renvoie l'œuvre choisie, ou null.
 class CatalogDialog extends StatefulWidget {
-  const CatalogDialog({super.key, required this.client, this.initial = ''});
+  const CatalogDialog({
+    super.key,
+    required this.client,
+    this.covers,
+    this.initial = '',
+  });
+  final CoverCache? covers;
   final CatalogClient client;
   final String initial;
   @override
@@ -87,6 +94,14 @@ class _CatalogDialogState extends State<CatalogDialog> {
                     itemBuilder: (context, index) {
                       final work = _works![index];
                       return ListTile(
+                        leading: SizedBox(
+                          width: 40,
+                          height: 56,
+                          child: Cover(
+                            url: work.details.cover,
+                            cache: widget.covers,
+                          ),
+                        ),
                         title: Text(work.title),
                         subtitle: Text(
                           [

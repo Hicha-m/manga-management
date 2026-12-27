@@ -42,6 +42,12 @@ Documentation uniquement. Aucun logiciel, connecteur actif ou environnement de p
 - Filtres par statut et lectures récentes en premier.
 - Application Linux. Migration SQLite v5.
 
+## 27 décembre 2026 — Couvertures et fiches
+
+- Thème noir, grille de couvertures et fiche détaillée avec accès à comix.li et AniList.
+- Recherche par titre alternatif. Couvertures conservées hors ligne.
+- Connexion au serveur masquée hors développement. Migration SQLite v6.
+
 ## À venir
 
 Les prochaines versions devront mentionner les composants réellement développés, migrations, ruptures de contrat et procédures d'upgrade si nécessaires.

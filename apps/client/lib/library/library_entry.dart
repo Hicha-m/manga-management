@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'entry_details.dart';
+
 enum WorkType {
   manga('MANGA', 'Manga'),
   manhwa('MANHWA', 'Manhwa'),
@@ -87,7 +91,9 @@ class LibraryEntry {
     required this.status,
     required this.progress,
     required this.localRevision,
+    this.details,
   });
+  final EntryDetails? details;
   final String id;
   final int position;
   final String title;
@@ -95,6 +101,34 @@ class LibraryEntry {
   final ReadingStatus status;
   final Chapter? progress;
   final int localRevision;
+
+  LibraryEntry withDetails(EntryDetails? details) => LibraryEntry(
+    id: id,
+    position: position,
+    title: title,
+    type: type,
+    status: status,
+    progress: progress,
+    localRevision: localRevision,
+    details: details,
+  );
+
+  /// Nombre total de chapitres, s'il est connu et cohérent avec la lecture.
+  int? get _total {
+    final total = details?.chapters;
+    return total == null || total <= 0 || total * 1000 < (progress?.milli ?? 0)
+        ? null
+        : total;
+  }
+
+  double? get completion {
+    final total = _total;
+    return total == null ? null : (progress?.milli ?? 0) / (total * 1000);
+  }
+
+  String get progressLabel => progress == null
+      ? 'Chapitre non renseigné'
+      : 'Chapitre $progress${_total == null ? '' : ' / $_total'}';
 
   EntryDraft draft({Chapter? progress}) => EntryDraft(
     title: title,
@@ -113,6 +147,13 @@ class LibraryEntry {
         ? null
         : Chapter.fromMilli(row['progress_milli'] as int),
     localRevision: row['local_revision'] as int,
+    details: row['details_json'] == null
+        ? null
+        : EntryDetails.fromJson(
+            Map<String, Object?>.from(
+              jsonDecode(row['details_json'] as String) as Map,
+            ),
+          ),
   );
 }
 
